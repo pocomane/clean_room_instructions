@@ -27,6 +27,23 @@ keep `progress_log.md`, route results, and never interpret phase findings.
 - **Phase agents**: one per phase, run inside a round folder, governed only by
   the `instructions.md` copied into that folder.
 
+**The orchestrator edits only specific instruction files.** Of the root
+`instructions_*.md` files, the orchestrator may edit only
+`instructions_reference_code.md` and `instructions_implementation_code.md`, and
+edits them as the register where criteria, constraints, behaviours and
+decisions stated during the flow are recorded. The four `instructions_P*.md`
+files, `instructions_supervisor.md` and `instructions_progress.md` are portable
+process text: the orchestrator never edits them. If a request or a decision
+would require a change to one of them, that is an exceptional case, not a
+routine edit: the orchestrator flags it clearly to the owner, states what it
+proposes to change and why, and makes the change only after the owner's
+explicit confirmation. Without that confirmation the file stays untouched, and
+the open question is recorded in the root `progress_log.md` and in the object
+instructions' decisions register. New criteria, constraints and behaviours
+belong in the two `instructions_reference_code.md` and
+`instructions_implementation_code.md` files by default, so that the portable
+core stays generic and unchanged across projects.
+
 A phase agent reads **only** what is inside its own round folder. It never reads
 this file, `progress_log.md`, the root `instructions_*.md` files, another round folder, or
 another phase's folder — and it does not need to: everything it must know is in
@@ -430,6 +447,10 @@ failure, because the specification must contain no known-false statement.
   with the notes.
 - Never edit a phase output. If something is wrong, route it back through the
   proper channel.
+- Never edit an instruction file except `instructions_reference_code.md`
+  and `instructions_implementation_code.md`; any change to a portable core
+  file is the exceptional case of §1, flagged clearly to the owner and made only
+  after explicit confirmation.
 - Never interpret findings: findings are evidence for the phase that owns them.
 - **A `TAINTED` result is registered and never forgotten.** When phase 02 reports
   `TAINTED`, the orchestrator:
@@ -612,7 +633,12 @@ These four phase files and the two object instructions are the sources the orche
 from. They are never read as free text by a phase agent beyond the copy in its own folder. Each
 round folder contains a copy of the phase file as `instructions.md`, and that copy — together
 with the folder's manifest and the object instructions listed in it — is the whole of the phase
-agent's instructions and object description. Only `instructions_reference_code.md` and
-`instructions_implementation_code.md` are owner-maintained: the owner verifies and updates them,
-and the portable core files stay untouched across projects.
+agent's instructions and object description. Only
+`instructions_reference_code.md` and `instructions_implementation_code.md` are
+routinely edited during the flow: the owner verifies them, and the orchestrator
+records in them the criteria, constraints, behaviours and decisions stated
+during the process. The orchestrator edits no other instruction file. A change
+to a portable core file is exceptional: it is flagged clearly to the owner and
+executed only after the owner's explicit confirmation; otherwise the portable
+core files stay untouched across projects.
 
