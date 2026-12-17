@@ -77,6 +77,11 @@ finding or report. The substitution document is not here and must never be: it i
 it belongs to phase 04, and its absence is part of what you verify. `persistent/` is normally
 absent in this phase: the report and the status are already the record of the round.
 
+The round also carries the read-only resource folders `testdata/` (test inputs and media)
+and `reference/` (REFERENCE material). Neither is part of the package: `testdata/` is not
+needed for the audit, and `reference/` is quarantine. Never open, list or consult
+`reference/`; the audit is based on the delivered text alone.
+
 Do not open the REFERENCE sources, their materials, build output, analysis output, or
 extraction tools. Do not read other folders, and do not modify the specification
 files.

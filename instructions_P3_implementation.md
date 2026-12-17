@@ -72,8 +72,9 @@ You work in exactly one folder: this one.
 - **The folder path is infrastructure, not information.** Never use it, or any part of it,
   as a name, an identifier, a hint or a suggestion for the content. Names come from the
   specification or they are yours; nothing else is a source of names.
-- This phase receives **only the specification and its object instruction**: the files listed
-  in `MANIFEST.md`, and nothing beyond them belongs to the round. If anything else is present,
+- This phase receives **only the specification, its object instruction and the read-only
+  test inputs in `testdata/`**: the files listed in `MANIFEST.md`, and nothing beyond them
+  belongs to the round. `reference/` is never present here; if anything else is present,
   record it in the log, leave it unread, and ask for it to be removed.
 - `persistent/` holds **only one thing**: the generated source code of the
   IMPLEMENTATION. That is the only thing a later round receives back. Modify it in
@@ -96,13 +97,15 @@ You receive:
 - `SPEC_CODE.md`, `SPEC_MATERIALS.md` — read-only;
 - `instructions_implementation_code.md` — read-only; the object instruction describing the
   expected IMPLEMENTATION object and its constraints;
+- `testdata/` — read-only test inputs and media (for example ROM images); never modified
+  and never part of `persistent/`;
 - `MANIFEST.md` — what this folder contains;
 - your own outputs from earlier work on this round.
 
 Nothing else. If a file that is neither a specification, `instructions_implementation_code.md`,
-nor your own output is present (a clearance, a list of conditions, a note from the audit), do not use it
-as guidance: record the intake violation in the log, ask for it to be removed,
-and continue from the specification alone.
+a file under `testdata/`, nor your own output is present (a clearance, a list of conditions, a
+note from the audit), do not use it as guidance: record the intake violation in the log, ask
+for it to be removed, and continue from the specification alone.
 
 ## 4. Errata
 

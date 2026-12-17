@@ -90,7 +90,9 @@ You receive:
   object, how it is built, run and observed for verification;
 - `instructions_implementation_code.md` — read-only; the object instruction describing the
   expected IMPLEMENTATION object and its constraints;
-- the REFERENCE source tree, its materials and its build tooling in `persistent/`;
+- the REFERENCE source tree, its materials and its build tooling in the read-only
+  `reference/` folder;
+- test media and other test inputs in the read-only `testdata/` folder;
 - extracted REFERENCE materials, observations and anything else an earlier round of this phase
   left in `persistent/`;
 - your own outputs from earlier work on this round.
@@ -128,7 +130,7 @@ The REFERENCE build must be able to do, and nothing more is required:
   protocol or network messages, rendered or interface output, audio or signals where relevant);
 - let you observe those outputs at the points a test needs.
 
-The REFERENCE sources are in `persistent/`. Build them as they are; if instrumentation is
+The REFERENCE sources are in `reference/`. Build them as they are; if instrumentation is
 needed to script inputs, step execution or capture observable output, keep that instrumentation
 in your harness or in the `REFERENCE/` build. The comparison is of **observable behavior**, not
 of internal state: do not compare the IMPLEMENTATION's variables or private structures with the

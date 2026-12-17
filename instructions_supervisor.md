@@ -31,7 +31,7 @@ keep `progress_log.md`, route results, and never interpret phase findings.
 `instructions_*.md` files, the orchestrator may edit only
 `instructions_reference_code.md` and `instructions_implementation_code.md`, and
 edits them as the register where criteria, constraints, behaviours and
-decisions stated during the flow are recorded. The four `instructions_P*.md`
+decisions stated by the owner during the flow are recorded. The four `instructions_P*.md`
 files, `instructions_supervisor.md` and `instructions_progress.md` are portable
 process text: the orchestrator never edits them. If a request or a decision
 would require a change to one of them, that is an exceptional case, not a
@@ -61,6 +61,8 @@ instructions_P3_implementation.md
 instructions_P4_verification.md
 instructions_reference_code.md       owner-maintained object instruction for the REFERENCE; copied to P1, P2 and P4
 instructions_implementation_code.md  owner-maintained object instruction for the IMPLEMENTATION; copied to P1, P2, P3 and P4
+reference/                    REFERENCE sources, materials and build tooling (quarantine); copied into phases 01, 02 and 04, never into 03
+testdata/                     non-quarantine test inputs and media; copied into every phase
 scratch/                      temporary per-round workspace, never propagated
 rounds/                       one flat folder per phase per round
   R<NNN>-P1-specification/
@@ -92,14 +94,23 @@ change.
 back. Each phase decides what belongs there, and the answer is "as little as
 possible":
 
-- phase 01: the REFERENCE sources and their materials, its build tooling,
-  extraction/analysis scripts, derived tables, any analysis worth keeping;
+- phase 01: extraction/analysis scripts, derived tables, any analysis worth keeping;
 - phase 02: normally nothing — its report and status are already the record of the
   round;
 - phase 03: **only the generated source code**. Build output, caches, dumps, tests
   and generated artifacts are not persistent; they are regenerated;
 - phase 04: extracted REFERENCE materials/data, golden observations, and any
   measurement that is expensive to rebuild.
+
+Two owner-maintained resource folders at the project root are copied into round folders as
+read-only inputs, with the names they have at the root: `testdata/` (non-quarantine test
+inputs and media) is copied into every phase's round; `reference/` (REFERENCE sources,
+materials and build tooling, quarantine) is copied into phases 01, 02 and 04 and never into
+phase 03. They are copied anew in each round from the root and recorded in `MANIFEST.md`
+with their snapshot hashes, like the other inputs; they are not carried forward through
+`persistent/`. The owner may name files inside them in the object instructions. Because
+phase 03 also reads `instructions_implementation_code.md`, that object instruction names
+only files under `testdata/`, never under `reference/`.
 
 **Phase 03 receives only the specification and its object instruction**: no analysis, no
 link, no mount, no shared path, no note. Its code is written with the minimum of
@@ -108,8 +119,8 @@ never a mention of the specification, a phase, a note or the REFERENCE
 material.
 
 The only files allowed in a phase-03 folder are the specification, its
-instructions, `persistent/` with the generated code, the identifier-only errata
-list, and its own outputs.
+instructions, the read-only `testdata/` input, `persistent/` with the generated code,
+the identifier-only errata list, and its own outputs.
 
 Non-code materials and authored data are part of phase 03's deliverable when the
 specification defines them, not a later commission: every material is authored
@@ -166,7 +177,9 @@ Creating a round folder means copying:
    phase 02, the two package documents and both object instructions; for phase 03, the
    same two package documents and `instructions_implementation_code.md` only; for phase
    04, the two package documents, the substitution document and both object instructions;
-   a round's `progress_log.md` is never copied: it is that round's own memory;
+   and the resource folders: `testdata/` in every phase, `reference/` in every phase
+   except phase 03; a round's `progress_log.md` is never copied: it is that round's own
+   memory;
 4. write `MANIFEST.md`: every item, its origin, and **one** hash of the whole
    input set, computed as `sha256` of the lines `"<sha256 of file>  <file name>"`
    sorted by file name in byte order, each line ending with a newline;
@@ -271,8 +284,10 @@ Three channels, and each one carries only what it names:
    kind lives only in the two owner-maintained object instructions,
    `instructions_reference_code.md` and `instructions_implementation_code.md`: what the
    object is, how it is built, run and observed, the owner's choices, and the decisions
-   taken during the flow to adjust the process. The owner keeps them current and verifies
-   them; phases read the copy their manifest lists and never edit it.
+   taken during the flow to adjust the process. The owner owns and verifies them; the
+   orchestrator records in them the criteria, constraints, behaviours and decisions the
+   owner states during the flow. Phases read the copy their manifest lists and never edit
+   it.
 
    Both object instructions are copied to phases 01, 02 and 04; phase 03 receives only
    `instructions_implementation_code.md`. A round receives only the object instructions its
@@ -605,8 +620,8 @@ Never store original content, captures, or hashes of original data.
   alone, and it is where the extraction/transformation rules and their locations live.
 - Functional behavior, formats, interfaces, protocols and data schemas are reproduced;
   original code and non-code materials are replaced with new work.
-- REFERENCE material stays inside the round folder that holds it, in
-  `persistent/`.
+- REFERENCE material stays inside the round folder that holds it, in the copied
+  `reference/` folder or in `persistent/`.
   It never crosses into another phase, and never into a note or a report.
 - When in doubt, fail closed: return to the earlier phase with a precise note.
 
@@ -636,8 +651,11 @@ with the folder's manifest and the object instructions listed in it — is the w
 agent's instructions and object description. Only
 `instructions_reference_code.md` and `instructions_implementation_code.md` are
 routinely edited during the flow: the owner verifies them, and the orchestrator
-records in them the criteria, constraints, behaviours and decisions stated
-during the process. The orchestrator edits no other instruction file. A change
+records in them the criteria, constraints, behaviours and decisions the owner
+states during the flow. The owner may name project resources in them by the paths those
+folders have inside a round: `instructions_implementation_code.md` names only
+`testdata/` paths; `instructions_reference_code.md` may name both `testdata/` and
+`reference/` paths. The orchestrator edits no other instruction file. A change
 to a portable core file is exceptional: it is flagged clearly to the owner and
 executed only after the owner's explicit confirmation; otherwise the portable
 core files stay untouched across projects.
