@@ -41,6 +41,34 @@ Both object instructions are copied to phases 01, 02 and 04; phase 03 receives o
 register. The owner reviews and updates those two files; the portable core files can be
 reused unchanged across projects.
 
+## The `TAINTED` outcome and long projects
+
+Phase 02 has a third outcome besides `PASS` and `FAIL`: `TAINTED`. It means the package
+must be revised **and** the code lineage is contaminated — the illicit content was
+already published in an earlier version, so IMPLEMENTATIONS built from it are exposed.
+`TAINTED` is stricter than `REVISE`: in addition to the new specification round and the
+notes back to phase 01, the next phase-03 round must start clean — no inherited `persistent/`
+and no errata seed — so the whole specification is implemented afresh. The orchestrator
+also opens a taint register and asks the owner how to proceed.
+
+On a small project that is cheap. On a large, articulated project it can become a
+bottleneck: every iteration that discovers a contamination forces phase 03 to throw away
+all generated code and rebuild from scratch, even while the specification is still
+changing. In that situation the owner may choose to defer the clean rebuild:
+
+1. During the development iterations, ask that `TAINTED` be treated as `REVISE`: the
+   package still goes back to phase 01 with notes and a new specification version is
+   produced, but the inherited phase-03 code is kept and the taint register stays open
+   instead of forcing a clean rebuild each time. Record this as an owner decision in the
+   object instructions.
+2. Once the specification has stabilised and the flow reaches phase 03 for the final time,
+   re-enable the clean restart: open a new phase-03 round with no `persistent/` and no
+   errata seed, using the specification already produced, and implement the whole
+   specification afresh. The taint register is discharged at the creation of that folder.
+
+The result is the same clean lineage as an immediate rebuild, without paying for it on
+every intermediate iteration.
+
 ## Try the demonstration toy
 
 The toy is a small C99 command-line dice roller in `reference/dieroll/`. It is the
