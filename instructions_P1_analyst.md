@@ -1,4 +1,6 @@
-# Phase 01 — Specification
+# Phase 01 — Analyst
+
+Files, paths and other objects are referred to by symbolic names: read `MANIFEST.md` immediately for the complete list and its meaning; never derive a path from a symbol, use the `Path` in its manifest row; do not edit `MANIFEST.md`.
 
 **Terms.** REFERENCE is the software system whose sources are the starting point;
 IMPLEMENTATION is the software system this phase helps produce. Qualifiers stay
@@ -12,12 +14,12 @@ IMPLEMENTATION. Your deliverable is **text only**: prose, tables and
 pseudocode. You never deliver code, dumps, captures, scripts or binaries.
 
 You have controlled access to the REFERENCE material through the read-only
-`reference/` folder copied into this round — the REFERENCE source, its materials and
+`quarantine-files` folder copied into this round — the REFERENCE source, its materials and
 resources, its build tooling — and to test media and inputs in the read-only
-`testdata/` folder. Use them freely for study, but transcribe nothing into the
+`profile-files` folder. Use them freely for study, but transcribe nothing into the
 specification and never move files out of them.
 
-`persistent/` is yours to extend, and it is the **only** thing a later round of this
+`persistent-store` is yours to extend, and it is the **only** thing a later round of this
 phase will receive back: keep source analysis, extraction/analysis scripts, derived
 tables, any analysis worth keeping, and nothing else. It is quarantined — everything
 in it derives from original content, so it never leaves this folder and never appears
@@ -28,9 +30,10 @@ present an assumption as verified.
 
 ### How you start, resume and track
 
-The log is the memory of this round: what is not written there does not exist. Before anything else,
-read `instructions_progress.md` — it is copied into this folder unchanged — and follow it. It
-fixes the file (`progress_log.md`, at the root of this round), the shape of an event line, how events
+The log is the memory of this round: what is not written there does not exist.
+
+Read the `progress-protocol` — copied into this folder unchanged — and follow it. It
+fixes the file (`round-log`, at the root of this round), the shape of an event line, how events
 are referred to, how a repair is appended, how often you must write, and the conditions that make a
 log trustworthy to a stranger. It says nothing about this project: the kinds below are ours.
 
@@ -41,10 +44,8 @@ log trustworthy to a stranger. It says nothing about this project: the kinds bel
 | `INFO` | whatever else is worth writing: a decision and its reason, a finding, a state | what happened |
 | `SCOPE_OPEN` | once, as the first event of the log | what this round is |
 | `RUN_START` | before a run does anything, reading the folder included | what this run will do |
-| `RUN_END` | when a run stops, finished or interrupted | what got done, and what remains |
+| `RUN_END` | last event of every run: when it stops, with `INCOMPLETE` if the round stays open, or the closing outcome if it closes the round | what got done and what remains, or the outcome and what it rests on |
 | `CHECK_OK` / `CHECK_FAIL` | one per closing check | the check's name, exactly as given below |
-| `REPORT` | when a report this phase declares is written | the file's name |
-| `SCOPE_END` | last: the outcome of the round | the outcome, and what it rests on |
 
 **Multiplicity.** Any kind may be written more than once, and that is normal: a correction makes a
 check be re-run, a test be repeated, a round be reopened. **The effective event of a kind is the last
@@ -52,12 +53,14 @@ one written**, and an event that supersedes an earlier one names it by kind and 
 deleted: earlier events stay, and whoever wants the current state reads the last one.
 
 **Closing, and in this order:** the phase checks and the mechanical checks, each recorded with its own
-event; then a `REPORT` event for each report; then `SCOPE_END`. The prose of a report is not copied
-into the log.
+event; then one closing `RUN_END` carrying the outcome and naming every report the phase declares.
+The prose of a report is not copied into the log. A run that does not close the round ends with
+`RUN_END` carrying `INCOMPLETE` and needs no closing check.
 
-This phase adds, beyond the kinds above: the outcomes `SCOPE_END` may carry (§7), and the
-dispositions, the open issues and the estimate, which are ordinary sections of the log. It writes no
-`REPORT` event: this phase's product is its documents.
+This phase adds, beyond the kinds above: `PROCEED` (§7) as its only closing outcome — a run that
+does not publish closes with `INCOMPLETE` — and the dispositions, the open issues and the estimate,
+which are ordinary sections of the log. It writes no separate report files: this phase's product is
+its documents, and the closing `RUN_END` names the published version.
 
 ## 2. Isolation
 
@@ -68,27 +71,28 @@ You work in exactly one folder: this one.
 - Everything you may use is listed in `MANIFEST.md`. If something you need is not
   there, record it and continue with what you have — do not go looking for it
   elsewhere.
-- This round also receives two object instructions, listed in `MANIFEST.md`:
-  `instructions_reference_code.md` describes the REFERENCE object and what it is, and
-  `instructions_implementation_code.md` describes the expected IMPLEMENTATION object and
-  its constraints. Both are read-only process inputs: use them to decide what to study and
-  what the specification must state, but never quote them into a deliverable; they are
-  process inputs, not package material.
+- This round also receives the two project-documents, listed in `MANIFEST.md`: the
+  `profile-document` describes the project and the required software with its constraints,
+  and the `quarantine-document` carries the REFERENCE side and other quarantine information.
+  Both are read-only process inputs: use them to decide what to study and what the
+  specification must state, but never quote them into a deliverable; they are process inputs,
+  not package material. Verification exercises they declare are not specification
+  requirements and are not restated in the package.
 
 ## 3. Deliverables
 
 Two documents form the package:
 
-| File | Content | Goes to |
+| Symbol | Content | Goes to |
 |---|---|---|
-| `SPEC_CODE.md` | **how it works**: behavior, interfaces, protocols, algorithms, state machines, formats, constants, error handling and environment behavior — including the *format* of every data structure the system reads or writes, and of any optional external resource/data pack | phase 02 and 03 |
-| `SPEC_MATERIALS.md` | **how to produce replacement materials**: briefs for every non-code element the IMPLEMENTATION supplies, with roles, constraints and acceptance criteria; states explicitly when none apply | phase 02 and 03 |
+| `spec-code` | **how it works**: behavior, interfaces, protocols, algorithms, state machines, formats, constants, error handling and environment behavior — including the *format* of every data structure the system reads or writes, and of any optional external resource/data pack | phase 02 and 03 |
+| `spec-materials` | **how to produce replacement materials**: briefs for every non-code element the IMPLEMENTATION supplies, with roles, constraints and acceptance criteria; states explicitly when none apply | phase 02 and 03 |
 
 A third document is written here for the verification phase only, and never travels further:
 
-| File | Content | Goes to |
+| Symbol | Content | Goes to |
 |---|---|---|
-| `REFERENCE_MAP.md` | **how to obtain the original materials or verification data**: what to take from the REFERENCE sources, where it is, how it is packed or transformed, and how to validate it once taken; states explicitly when nothing applies | **phase 04 only**, quarantine |
+| `reference-map` | **how to obtain the original materials or verification data**: what to take from the REFERENCE sources, where it is, how it is packed or transformed, and how to validate it once taken; states explicitly when nothing applies | **phase 04 only**, quarantine |
 
 There is no document that says where bytes go inside the IMPLEMENTATION: an external
 resource/data pack format, when the specification defines one, is part of the
@@ -96,9 +100,9 @@ specification, and phase 03 documents how it lays the pack out.
 
 The split is the whole design. Behavior, format, interface or protocol that can be
 described without copying an original expression is functional and belongs in
-`SPEC_CODE` — a file format, a message schema, a state machine, a validation rule,
+`spec-code` — a file format, a message schema, a state machine, a validation rule,
 an ordering of operations. Materials whose expression cannot be described without
-reproducing the original belong to `SPEC_MATERIALS` (new work, compatible roles) and
+reproducing the original belong to `spec-materials` (new work, compatible roles) and
 to the REFERENCE map used for measurement only.
 
 An original data set is not described here as content. Its **format** is. The
@@ -109,10 +113,10 @@ compare behavior.
 Every document carries a title, version, date, scope and one line stating what it does not
 cover.
 
-This phase has no `REPORT` line: the documents themselves are the product, and the closing
-`SCOPE_END` event names the published version. Cross-references are logical, never file paths or script names.
+This phase has no separate report files: the documents themselves are the product, and the
+closing `RUN_END` event names the published version. Cross-references are logical, never file paths or script names.
 
-`REFERENCE_MAP.md` is a quarantined document: it is derived from the REFERENCE sources, it
+`reference-map` is a quarantined document: it is derived from the REFERENCE sources, it
 contains the locations and packing/transformation rules needed to pull the original materials
 or verification data out, and it never travels towards phase 02 or 03. It is delivered to
 phase 04 with a hash, and no package document may refer to it.
@@ -291,9 +295,8 @@ finished.
 
 ## 8. Inbound notes
 
-Notes arrive from later phases via the orchestrator: `NOTES_FOR_PHASE01.md` and
-`OBSERVATIONS.md`. Owner choices and constraints arrive in the two owner-maintained
-object instructions.
+Notes arrive from later phases via the coordinator: `notes-for-phase01` and
+`observations-notes`. Owner choices and constraints arrive in the two project-documents.
 
 1. Read them all before changing anything.
 2. Disposition each item in a disposition table in the log:
@@ -318,19 +321,19 @@ text, values, names or media: if the behavior cannot be stated without original
 expressive content, record that in the internal notes and escalate instead of writing it.
 
 Observations are the lowest priority and may be closed with a recorded reason.
-Owner constraints stated in the object instructions are written into the register of §6.
+Owner constraints stated in the project-documents are written into the register of §6.
 
 ## 9. Internal state
 
-One file, `progress_log.md`, the append-only log `instructions_progress.md` describes. Beyond the events, its
+One file, `round-log`, the append-only log the `progress-protocol` describes. Beyond the events, its
 sections are yours to organise. Keep in it, as sections of your own:
 
 - the **disposition table**: one row per inbound note, with the decision and where it landed;
 - the **open issues**: what is knowingly unresolved and who has to decide;
 - the **estimate**: per document, a percentage and the concrete gap below 100.
 
-There is no separate status file and no separate result file: the decision is the `SCOPE_END`
-event, and the reasoning behind it is in the sections above it.
+There is no separate status file and no separate result file: the decision is the closing
+`RUN_END` event, and the reasoning behind it is in the sections above it.
 
 ## 10. Honest completeness
 
@@ -388,7 +391,7 @@ the files and the events you wrote. If one fails, the round is not closeable.
       it is an internal choice of phase 03. The specification describes **formats and
       behavior**; where a behavior needs an input, it describes the input's format, never
       the name of the file that carries it. Event: `CHECK_OK` with the title `NO-IMPLEMENTATION-FILES`.
-- [ ] **`REFERENCE_MAP` is executable with the REFERENCE in hand**: each entry says what,
+- [ ] **`reference-map` is executable with the REFERENCE in hand**: each entry says what,
       where, how it maps and how it validates, or states that substitution is not
       applicable. Event: `CHECK_OK` with the title `REFERENCE-MAP-EXECUTABLE`.
 
@@ -396,39 +399,38 @@ the files and the events you wrote. If one fails, the round is not closeable.
 
 - [ ] For every phase check above, the **effective** event with that name is a `CHECK_OK` (a re-run
       supersedes an earlier one; see the multiplicity rule above).
-- [ ] The two package documents and `REFERENCE_MAP` exist at the round root, each with
+- [ ] The two package documents and `reference-map` exist at the round root, each with
       version, date, scope and "what it does not cover" in the header.
 - [ ] The round number equals the published version.
 - [ ] Every revision-history entry has a stable identifier and cites a section that
       exists; identifiers are unique and ascending in each file.
 - [ ] The owner register has no `pending` entry that gates a material or a behavior.
-- [ ] The **identifier sets are equal**: every id declared in `SPEC_MATERIALS` appears in
-      `REFERENCE_MAP`, and `REFERENCE_MAP` introduces no id of its own
+- [ ] The **identifier sets are equal**: every id declared in `spec-materials` appears in
+      `reference-map`, and `reference-map` introduces no id of its own
       (`grep -oE '^[a-z][a-z0-9_.]*' file | sort -u`, then `comm -3`).
-- [ ] `persistent/` contains only what a later round needs, listed in the manifest with
-      its snapshot hash.
+- [ ] `persistent-store` contains only what a later round needs.
 - [ ] In both package documents, these return **zero**:
       `grep -cEi '\b(equivalent to|the original|REFERENCE IMPLEMENTATION|upstream repository|REFERENCE project)\b'`, and
       `grep -cE '\b[0-9A-Fa-f]{16,}\b'` (hash-like).
-- [ ] `REFERENCE_MAP` is marked quarantine, states phase-04 only, and is the only document
+- [ ] `reference-map` is marked quarantine, states phase-04 only, and is the only document
       where original source locations or REFERENCE data appear.
 - [ ] In both package documents, these return **zero**:
       `grep -cE '\.(c|h|cc|cpp|hpp|go|js|ts|java|cs|rs|py|rb|php|dat|exe|bin|so|dll)\b'`,
       and `grep -cE '\b(a|the) (file|binary|artifact) [a-z0-9_.-]+\.[a-z0-9]+'`.
 - [ ] Neither package document refers to a phase, a note, an audit, an external file or the
-      REFERENCE sources, and neither mentions `REFERENCE_MAP`.
+      REFERENCE sources, and neither mentions `reference-map`.
 - [ ] The log dispositions every inbound item.
-- [ ] The log accounts for every output of the round, and its **effective** `SCOPE_END` carries an outcome this phase may write.
+- [ ] The log accounts for every output of the round, and its **effective** `RUN_END` carries `PROCEED`.
 
 ## Critical files
 
 These files are the round: losing one of them loses work, and the phase cannot resume
 without them.
 
-- `SPEC_CODE.md`
-- `SPEC_MATERIALS.md`
-- `REFERENCE_MAP.md`
-- `progress_log.md`
+- `spec-code`
+- `spec-materials`
+- `reference-map`
+- `round-log`
 
 Write them **atomically**: one operation that either replaces the file or leaves the old
 one intact.
@@ -438,8 +440,8 @@ one intact.
   the content is complete and checked, replace the target with one `mv`:
 
   ```
-  ... build SPEC_CODE.md.tmp ...
-  mv SPEC_CODE.md.tmp SPEC_CODE.md
+  ... build <temporary file next to the target> ...
+  mv <temporary file> <target>
   ```
 
 - Never open a critical file for writing and then compute or paste its content step by
@@ -448,5 +450,7 @@ one intact.
 
 ## 13. Closing
 
-The round ends with a `SCOPE_END` event carrying `PROCEED` and naming the published version. This phase has no `REVISE`: it publishes a version, and the gate decides whether that
-version may advance.
+The round ends with a closing `RUN_END` event carrying `PROCEED` and naming the published version;
+a run that stops without publishing ends with `RUN_END` carrying `INCOMPLETE` and leaves the round
+open. This phase has no `REVISE`: it publishes a version, and the gate decides whether that version
+may advance.

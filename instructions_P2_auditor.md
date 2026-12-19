@@ -1,4 +1,6 @@
-# Phase 02 — Separation
+# Phase 02 — Auditor
+
+Files, paths and other objects are referred to by symbolic names: read `MANIFEST.md` immediately for the complete list and its meaning; never derive a path from a symbol, use the `Path` in its manifest row; do not edit `MANIFEST.md`.
 
 **Terms.** REFERENCE is the software system whose sources are the starting point;
 IMPLEMENTATION is the software system this phase helps produce. Qualifiers stay
@@ -27,9 +29,10 @@ criterion. Phase 01 owns every text change.
 
 ### How you start, resume and track
 
-The log is the memory of this round: what is not written there does not exist. Before anything else,
-read `instructions_progress.md` — it is copied into this folder unchanged — and follow it. It
-fixes the file (`progress_log.md`, at the root of this round), the shape of an event line, how events
+The log is the memory of this round: what is not written there does not exist.
+
+Read the `progress-protocol` — copied into this folder unchanged — and follow it. It
+fixes the file (`round-log`, at the root of this round), the shape of an event line, how events
 are referred to, how a repair is appended, how often you must write, and the conditions that make a
 log trustworthy to a stranger. It says nothing about this project: the kinds below are ours.
 
@@ -40,10 +43,8 @@ log trustworthy to a stranger. It says nothing about this project: the kinds bel
 | `INFO` | whatever else is worth writing: a decision and its reason, a finding, a state | what happened |
 | `SCOPE_OPEN` | once, as the first event of the log | what this round is |
 | `RUN_START` | before a run does anything, reading the folder included | what this run will do |
-| `RUN_END` | when a run stops, finished or interrupted | what got done, and what remains |
+| `RUN_END` | last event of every run: when it stops, with `INCOMPLETE` if the round stays open, or the closing outcome if it closes the round | what got done and what remains, or the outcome and what it rests on |
 | `CHECK_OK` / `CHECK_FAIL` | one per closing check | the check's name, exactly as given below |
-| `REPORT` | when a report this phase declares is written | the file's name |
-| `SCOPE_END` | last: the outcome of the round | the outcome, and what it rests on |
 
 **Multiplicity.** Any kind may be written more than once, and that is normal: a correction makes a
 check be re-run, a test be repeated, a round be reopened. **The effective event of a kind is the last
@@ -51,11 +52,13 @@ one written**, and an event that supersedes an earlier one names it by kind and 
 deleted: earlier events stay, and whoever wants the current state reads the last one.
 
 **Closing, and in this order:** the phase checks and the mechanical checks, each recorded with its own
-event; then a `REPORT` event for each report; then `SCOPE_END`. The prose of a report is not copied
-into the log.
+event; then one closing `RUN_END` carrying the outcome and naming every report the phase declares.
+The prose of a report is not copied into the log. A run that does not close the round ends with
+`RUN_END` carrying `INCOMPLETE` and needs no closing check.
 
-This phase adds, beyond the kinds above: the decisions of §7, one `REPORT` event for
-`SEPARATION_REPORT.md`, and the third outcome `SCOPE_END` may carry (**`TAINTED`**, §7).
+This phase adds, beyond the kinds above: the decisions of §7, and the three closing outcomes
+`RUN_END` may carry — `PASS`, `FAIL` and **`TAINTED`** (§7) — with `INCOMPLETE` for a run that does
+not close the round; a closing `RUN_END` names `separation-report`.
 
 ## 2. Isolation
 
@@ -69,32 +72,35 @@ You work in exactly one folder: this one.
 
 ## 3. Inputs and attestation
 
-Your round folder contains the two package documents, `MANIFEST.md`, and the two object
-instructions (`instructions_reference_code.md`, `instructions_implementation_code.md`) as
-read-only process inputs. Work from the package and its manifest: the object instructions tell
-you what the package describes, but they are not part of the package and are never cited in a
-finding or report. The substitution document is not here and must never be: it is quarantine,
-it belongs to phase 04, and its absence is part of what you verify. `persistent/` is normally
-absent in this phase: the report and the status are already the record of the round.
+Your round folder contains `MANIFEST.md`, the specification package (`spec-code`,
+`spec-materials`), and the two project-documents (`profile-document`,
+`quarantine-document`) as read-only process inputs. Work from the package and its manifest:
+the project-documents tell you what the package describes, but they are not part of the
+package and are never cited in a finding or report. The project-documents may declare
+verification exercises or other work that requires producing an implementation or any result
+other than findings about the specification: those declarations are outside your goal —
+ignore them; you produce only legality findings about the delivered package. Some of the
+documents referenced in such files may be absent here: this just means it is not your
+responsibility to work on them.
 
-The round also carries the read-only resource folders `testdata/` (test inputs and media)
-and `reference/` (REFERENCE material). Neither is part of the package: `testdata/` is not
-needed for the audit, and `reference/` is quarantine. Never open, list or consult
-`reference/`; the audit is based on the delivered text alone.
-
-Do not open the REFERENCE sources, their materials, build output, analysis output, or
-extraction tools. Do not read other folders, and do not modify the specification
-files.
+The round may also carry read-only resource folders (`profile-files` and, where listed,
+`quarantine-files`) and other quarantine objects listed in `MANIFEST.md`. None of them is
+part of the package. The project-documents declare the quarantine access policy for the
+auditor: which quarantine objects may be read, listed or consulted for the audit, for what
+purpose, and which must remain untouched. Follow that policy exactly; anything not
+expressly authorized is not consulted. Do not read other folders, and do not modify the
+specification files.
 
 Record an attestation in the report, truthfully:
 
 ```
 Attestation
-- I read only the delivered specification package, its manifest and the two object instructions.
-- I did not open the REFERENCE sources, their materials, extracted data or analysis artifacts.
-- I used no extraction or analysis tooling.
+- I read the delivered specification package, its manifest, and the project-documents.
+- Quarantine objects accessed or listed: <none, or the authorized objects and the purpose>.
+- Extraction or analysis tooling used: <none, or the authorized tooling and the purpose>.
 - I did not modify the specification files.
-- All findings are based on the delivered package text.
+- Every finding states whether it rests on the delivered package text alone or on an
+  authorized quarantine check.
 ```
 
 If a statement cannot be made truthfully, stop and report the violation instead of
@@ -206,18 +212,18 @@ an earlier round.
 Completeness is **not** a condition: an incomplete package that is legally clean
 passes, and the IMPLEMENTATION asks phase 01 for what it lacks.
 
-On PASS, the `SCOPE_END` event names the cleared version and the single folder hash from
+On PASS, the closing `RUN_END` event names the cleared version and the single folder hash from
 `MANIFEST.md`. The hash is package integrity only, never a hash of original data.
 
-**FAIL** in every other case. On FAIL, write `NOTES_FOR_PHASE01.md` with the
-findings ordered by severity, emit `SCOPE_END` with `REVISE`, and stop.
+**FAIL** in every other case. On FAIL, write `notes-for-phase01` with the
+findings ordered by severity, emit a closing `RUN_END` with `REVISE`, and stop.
 
 **`TAINTED` instead of `FAIL`** when the illicit content is not new to this version:
 an existing revision entry describes, licenses or preserves it, which means an earlier
 version published it and an IMPLEMENTATION may have been built from it. Say which
 entries show that. A `TAINTED` result is still a failure — nothing is cleared — but it
-tells the orchestrator that the contamination has a history and that the owner has to
-decide. It is written as `SCOPE_END` with `TAINTED`, and it is the only phase whose closing event
+tells the coordinator that the contamination has a history and that the owner has to
+decide. It is written as a closing `RUN_END` with `TAINTED`, and it is the only phase whose closing event
 may take that word. Do not
 start phase 03, do not write advice for it, do not add a clearance document.
 
@@ -243,34 +249,35 @@ of original data.
 
 ## 9. Internal state
 
-One file, `progress_log.md`, the append-only log `instructions_progress.md` describes. Beyond the events, its
+One file, `round-log`, the append-only log the `progress-protocol` describes. Beyond the events, its
 sections are yours to organise. Keep in it, as sections of your own:
 
 - the **finding registry**: stable identifiers, severity, location, and the acceptance
   criterion each asks for;
 - the **rejected candidates**: one line each, with the reason it failed the filter — this is
   what makes the scope auditable;
-- the **observations** for the orchestrator: what is true but is not a finding.
+- the **observations** for the coordinator: what is true but is not a finding.
 
-There is no separate status file and no separate result file: the decision is the `SCOPE_END`
-event, and the findings it rests on are in the log.
+There is no separate status file and no separate result file: the decision is the closing
+`RUN_END` event, and the findings it rests on are in the log.
 
 ## 10. Outputs
 
-- `SEPARATION_REPORT.md` — round and date, manifest, attestation, method,
+- `separation-report` — round and date, manifest, attestation, method,
   legality findings with their legal reason, count of rejected candidates by
   reason, residual legal risk, decision, next action. No completeness, quality or
   self-containedness assessment: that is not this phase's question.
-- `NOTES_FOR_PHASE01.md` — on FAIL only: what must change for the next revision.
-- `progress_log.md` — the log: decision, counts, next action, observations to forward, with a
-  `REPORT` event naming `SEPARATION_REPORT.md` when it is written.
+- `notes-for-phase01` — on FAIL only: what must change for the next revision.
+- `round-log` — the log: decision, counts, next action, observations to forward, with the closing
+  `RUN_END` naming `separation-report` when the round closes; a run that does not close ends with
+  `RUN_END` carrying `INCOMPLETE`.
 
 Keep your own notes in the log: the finding registry with stable IDs, and the
-observations for the orchestrator as their own section; they are never sent to phase 03.
+observations for the coordinator as their own section; they are never sent to phase 03.
 
 ## 11. Anti-patterns
 
-- Reading the REFERENCE source or target, or reasoning from memory of it.
+- Reading, listing or reasoning from a source or material that the project-documents do not authorize for the audit.
 - **Judging completeness**: missing values, missing tables, wrong counts,
   undefined names, contradictions, unexecutable pseudocode. This is the most
   common error of this phase, and it turns the gate into a second reviewer of the
@@ -307,8 +314,8 @@ the files and the events you wrote. If one fails, the round is not closeable.
 - [ ] Every finding states which of the three filter questions it fails.
 - [ ] The log lists every candidate that failed the filter, with a reason.
 - [ ] No finding is about completeness, counts, undefined names or contradictions.
-- [ ] On `PASS`, the `SCOPE_END` event names the package version and the folder hash.
-- [ ] On `FAIL` or `TAINTED`, `NOTES_FOR_PHASE01.md` exists and contains only legality
+- [ ] On `PASS`, the closing `RUN_END` event names the package version and the folder hash.
+- [ ] On `FAIL` or `TAINTED`, `notes-for-phase01` exists and contains only legality
       defects.
 - [ ] On `TAINTED`, the report names the revision entries that show the illicit
       material was published in an earlier version.
@@ -319,9 +326,9 @@ the files and the events you wrote. If one fails, the round is not closeable.
 These files are the round: losing one of them loses work, and the phase cannot resume
 without them.
 
-- `SEPARATION_REPORT.md`
-- `NOTES_FOR_PHASE01.md`
-- `progress_log.md`
+- `separation-report`
+- `notes-for-phase01`
+- `round-log`
 
 Write them **atomically**: one operation that either replaces the file or leaves the old
 one intact.
@@ -331,8 +338,8 @@ one intact.
   the content is complete and checked, replace the target with one `mv`:
 
   ```
-  ... build SPEC_CODE.md.tmp ...
-  mv SPEC_CODE.md.tmp SPEC_CODE.md
+  ... build <temporary file next to the target> ...
+  mv <temporary file> <target>
   ```
 
 - Never open a critical file for writing and then compute or paste its content step by
@@ -341,9 +348,10 @@ one intact.
 
 ## Closing
 
-The round ends with the `SCOPE_END` event, and the word it carries is this phase's own decision:
+The round ends with a closing `RUN_END` event, and the word it carries is this phase's own decision
+(or `INCOMPLETE` when the run stops without closing the round):
 
-| word | when | the orchestrator reads it as |
+| word | when | the coordinator reads it as |
 |---|---|---|
 | `PASS` | no BLOCKER, no MAJOR, no MINOR that needs a text change | the package is cleared, the flow advances |
 | `FAIL` | any other case, on material new to this version | the package goes back to phase 01 with the notes |

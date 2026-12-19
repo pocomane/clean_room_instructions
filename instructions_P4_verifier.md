@@ -1,4 +1,6 @@
-# Phase 04 — Differential Verification
+# Phase 04 — Verifier
+
+Files, paths and other objects are referred to by symbolic names: read `MANIFEST.md` immediately for the complete list and its meaning; never derive a path from a symbol, use the `Path` in its manifest row; do not edit `MANIFEST.md`.
 
 **Terms.** REFERENCE is the software system whose sources are the starting point;
 IMPLEMENTATION is the deliverable software system produced by phase 03. Qualifiers stay
@@ -15,6 +17,12 @@ the REFERENCE system from its sources.
 You do not fix the specification and you do not silently fix the IMPLEMENTATION:
 you measure, you localize, and you route.
 
+The project-documents listed in `MANIFEST.md` — the `profile-document` and the
+`quarantine-document` — may declare verification exercises beyond differential comparison. Carry out every such declared verification as part of
+this phase: it uses the phase's own tooling, leaves the delivered IMPLEMENTATION
+untouched, is never a deliverable, and its result is recorded in
+`verification-report` and `round-log`; findings are routed as usual.
+
 **The IMPLEMENTATION is sacred.** You do not modify the delivered sources, build files,
 configuration, materials or data in any way — not to fix a defect, not to make an output
 match, not to add an instrument. If something is missing or wrong in them, that is a note
@@ -25,9 +33,10 @@ it is not declared in a manifest, and no later round receives it, whatever the o
 
 ### How you start, resume and track
 
-The log is the memory of this round: what is not written there does not exist. Before anything else,
-read `instructions_progress.md` — it is copied into this folder unchanged — and follow it. It
-fixes the file (`progress_log.md`, at the root of this round), the shape of an event line, how events
+The log is the memory of this round: what is not written there does not exist.
+
+Read the `progress-protocol` — copied into this folder unchanged — and follow it. It
+fixes the file (`round-log`, at the root of this round), the shape of an event line, how events
 are referred to, how a repair is appended, how often you must write, and the conditions that make a
 log trustworthy to a stranger. It says nothing about this project: the kinds below are ours.
 
@@ -38,10 +47,8 @@ log trustworthy to a stranger. It says nothing about this project: the kinds bel
 | `INFO` | whatever else is worth writing: a decision and its reason, a finding, a state | what happened |
 | `SCOPE_OPEN` | once, as the first event of the log | what this round is |
 | `RUN_START` | before a run does anything, reading the folder included | what this run will do |
-| `RUN_END` | when a run stops, finished or interrupted | what got done, and what remains |
+| `RUN_END` | last event of every run: when it stops, with `INCOMPLETE` if the round stays open, or the closing outcome if it closes the round | what got done and what remains, or the outcome and what it rests on |
 | `CHECK_OK` / `CHECK_FAIL` | one per closing check | the check's name, exactly as given below |
-| `REPORT` | when a report this phase declares is written | the file's name |
-| `SCOPE_END` | last: the outcome of the round | the outcome, and what it rests on |
 
 **Multiplicity.** Any kind may be written more than once, and that is normal: a correction makes a
 check be re-run, a test be repeated, a round be reopened. **The effective event of a kind is the last
@@ -49,12 +56,14 @@ one written**, and an event that supersedes an earlier one names it by kind and 
 deleted: earlier events stay, and whoever wants the current state reads the last one.
 
 **Closing, and in this order:** the phase checks and the mechanical checks, each recorded with its own
-event; then a `REPORT` event for each report; then `SCOPE_END`. The prose of a report is not copied
-into the log.
+event; then one closing `RUN_END` carrying the outcome and naming every report the phase declares.
+The prose of a report is not copied into the log. A run that does not close the round ends with
+`RUN_END` carrying `INCOMPLETE` and needs no closing check.
 
-This phase adds, beyond the kinds above: the outcomes `SCOPE_END` may carry (§11), three `REPORT`
-events — `VERIFICATION_REPORT.md`, `MATERIALS_SUBSTITUTION.md`, `MODIFICATIONS.md` — and the test events
-of §7:
+This phase adds, beyond the kinds above: the outcomes `RUN_END` may carry (§11) — `PROCEED`,
+`REVISE`, or `INCOMPLETE` for a run that does not close the round — the closing `RUN_END` naming
+`verification-report`, `materials-substitution` and `modifications-report`, and the test events of
+§7:
 
 | kind | when | title says |
 |---|---|---|
@@ -79,28 +88,30 @@ You work in exactly one folder: this one.
 
 You receive:
 
-- the IMPLEMENTATION: its delivered source code, build files, configuration, materials or
-  data, `README.md`, `IMPLEMENTATION_REPORT.md`, `progress_log.md`, tests;
+- the IMPLEMENTATION (`delivered-implementation`): the clean-room deliverable exactly as the
+  `profile-document` defines it;
+- its development notes: `implementation-readme`, `implementation-report`,
+  `implementation-log`, `implementation-tests`;
 - the same specification documents the IMPLEMENTATION declares;
-- `REFERENCE_MAP.md`, which tells you what REFERENCE materials or verification data to take from
-  the REFERENCE sources and how they are packed or transformed;
-- `SPEC_SUBSTITUTION.md`, which tells you where each piece goes in the resource pack, or states
-  that substitution is not applicable;
-- `instructions_reference_code.md` — read-only; the object instruction describing the REFERENCE
-  object, how it is built, run and observed for verification;
-- `instructions_implementation_code.md` — read-only; the object instruction describing the
-  expected IMPLEMENTATION object and its constraints;
+- `reference-map`, which tells you what REFERENCE materials or verification data to take
+  from `quarantine-files` and how they are packed or transformed;
+- `substitution-document`, which tells you where each piece goes in the resource pack, or
+  states that substitution is not applicable;
+- the two project-documents listed in `MANIFEST.md`: the `profile-document` describing the
+  project and the required IMPLEMENTATION and its constraints, and the `quarantine-document`
+  carrying the REFERENCE side, quarantine constraints and any declared verification
+  exercises; both read-only process inputs;
 - the REFERENCE source tree, its materials and its build tooling in the read-only
-  `reference/` folder;
-- test media and other test inputs in the read-only `testdata/` folder;
+  `quarantine-files` folder;
+- test media and other test inputs in the read-only `profile-files` folder;
 - extracted REFERENCE materials, observations and anything else an earlier round of this phase
-  left in `persistent/`;
+  left in `persistent-store`;
 - your own outputs from earlier work on this round.
 
-`REFERENCE_MAP.md` is quarantine: it is derived from the REFERENCE sources, it is the only place
+`reference-map` is quarantine: it is derived from the REFERENCE sources, it is the only place
 where original source locations or REFERENCE data locations appear, it stays in this folder
 and it is never sent anywhere.
-`SPEC_SUBSTITUTION.md` is the IMPLEMENTATION's own map and carries no original content.
+`substitution-document` is the IMPLEMENTATION's own map and carries no original content.
 
 **You obtain your own tools.** No project-specific build tooling, extractor or comparison
 library is delivered: find or install what you need, as the earlier phases did for their
@@ -108,19 +119,19 @@ compiler and libraries.
 
 - **Look at what the environment already has before obtaining anything.** A package that is already
   installed costs nothing, and this machine may not be able to download: check what is there first.
-- **Write the decision down.** When you have chosen a tool, record it in **`persistent/TOOLING.md`**:
+- **Write the decision down.** When you have chosen a tool, record it in **`tooling-record`**:
   what it is, its version, how you drive it, and why that one. That file is part of the round's
   quarantined folder so that it travels with it — it holds no original content, and it is the only
   file there that does not.
-- **Read it before deciding again.** `persistent/TOOLING.md` is the first file to open in a run: if the
+- **Read it before deciding again.** `tooling-record` is the first file to open in a run: if the
   decision is already written, do not take it again, and if a tool it names is gone, say so in an
   `INFO` and record what you chose instead.
 
-`REFERENCE/` is the working build tree for the REFERENCE system; it stays quarantined with the
+`reference-build` is the working build tree for the REFERENCE system; it stays quarantined with the
 round.
 
 What you write for extraction and comparison is yours, and the same rule applies to it: check what is
-already there, record what you chose in `persistent/TOOLING.md`, read it before choosing again.
+already there, record what you chose in `tooling-record`, read it before choosing again.
 
 The REFERENCE build must be able to do, and nothing more is required:
 
@@ -130,16 +141,16 @@ The REFERENCE build must be able to do, and nothing more is required:
   protocol or network messages, rendered or interface output, audio or signals where relevant);
 - let you observe those outputs at the points a test needs.
 
-The REFERENCE sources are in `reference/`. Build them as they are; if instrumentation is
+The REFERENCE sources are in `quarantine-files`. Build them as they are; if instrumentation is
 needed to script inputs, step execution or capture observable output, keep that instrumentation
-in your harness or in the `REFERENCE/` build. The comparison is of **observable behavior**, not
+in your harness or in the `reference-build` build. The comparison is of **observable behavior**, not
 of internal state: do not compare the IMPLEMENTATION's variables or private structures with the
 REFERENCE's memory. The two are independent IMPLEMENTATIONS, and their internal layout has no
 reason to agree.
 
 Quarantine rules:
 
-- `persistent/TOOLING.md` is the one file in `persistent/` that carries no original content: it
+- `tooling-record` is the one file in `persistent-store` that carries no original content: it
   records the tools you chose, so the next round does not choose them again.
 - The REFERENCE sources, their build output, extracted materials, observations, traces and
   golden data stay inside this round folder. They never leave it.
@@ -152,16 +163,16 @@ Quarantine rules:
 
 ## 4. Workspace
 
-```
-impl-clean/      IMPLEMENTATION as delivered, never modified
-impl-verify/     copy used with substituted data/resources; otherwise identical to impl-clean/
-REFERENCE/       working build tree for the REFERENCE system, quarantined
-materials-original/ extracted REFERENCE materials or data, quarantined
-scenarios/       deterministic input scripts, requests or configurations
-harness/         build, run, observation and comparison tools you write
-observations/    the current test's observation artifacts only, deleted before the next test
-progress_log.md  the log of events; the round's memory
-```
+| symbol | workspace tree |
+|---|---|
+| `delivered-implementation` | IMPLEMENTATION as delivered, never modified |
+| `verification-copy` | copy used with substituted data/resources; otherwise identical to the delivered IMPLEMENTATION |
+| `reference-build` | working build tree for the REFERENCE system, quarantined |
+| `original-materials` | extracted REFERENCE materials or data, quarantined |
+| `scenarios` | deterministic input scripts, requests or configurations |
+| `harness` | build, run, observation and comparison tools you write |
+| `observations` | the current test's observation artifacts only, deleted before the next test |
+| `round-log` | the log of events; the round's memory |
 
 ### Observation naming
 
@@ -172,7 +183,7 @@ of these three names:
 |---|---|---|
 | `REFERENCE` | the REFERENCE system, built from its sources with its own materials and data | yes, against `IMPLEMENTATION-mod` where substitution applies; against `IMPLEMENTATION` where none applies |
 | `IMPLEMENTATION` | the IMPLEMENTATION delivered by phase 03, built from its own sources with its own authored materials and data; the deliverable | yes, against `REFERENCE` only where the specification defines no substitutable materials or data; never where its authored materials differ by construction |
-| `IMPLEMENTATION-mod` | the measurement variant of IMPLEMENTATION built in `impl-verify/` with REFERENCE substitutable data/resources supplied where the specification defines them; not a deliverable | yes, against `REFERENCE` |
+| `IMPLEMENTATION-mod` | the measurement variant of IMPLEMENTATION built in `verification-copy` with REFERENCE substitutable data/resources supplied where the specification defines them; not a deliverable | yes, against `REFERENCE` |
 
 `IMPLEMENTATION` always means the deliverable produced by phase 03, including the version
 run with its own authored materials and data. `IMPLEMENTATION-mod` is the same code as a
@@ -180,7 +191,7 @@ measurement variant, with REFERENCE substitutable data or resources supplied; it
 the deliverable.
 
 ```
-observations/<side>/<scenario>/<point>
+`observations` / <side> / <scenario> / <point>
 ```
 
 No other names are allowed. An artifact whose path does not name one of the three
@@ -192,9 +203,9 @@ between two material sets, which is not a behavior difference. Where the specifi
 defines no substitutable materials or data, there is no separate `IMPLEMENTATION-mod` side:
 the delivered IMPLEMENTATION is measured directly as `IMPLEMENTATION`.
 
-`impl-clean/` is the delivered IMPLEMENTATION exactly as received: you never edit it. It is the
-source you copy into `impl-verify/`, which receives the resource pack; the two must stay
-byte-identical, and a hash comparison proves it. **Run nothing from `impl-clean/` with a pack in
+`delivered-implementation` is the delivered IMPLEMENTATION exactly as received: you never edit it. It is the
+source you copy into `verification-copy`, which receives the resource pack; the two must stay
+byte-identical, and a hash comparison proves it. **Run nothing from `delivered-implementation` with a pack in
 its working directory**: the pack is looked up at the location the specification defines, so a
 run started next to one measures somebody else's data.
 
@@ -203,15 +214,15 @@ run started next to one measures somebody else's data.
 The comparison must not be polluted by different non-code data or materials: the
 IMPLEMENTATION's substitutable authored data/resources are replaced by the REFERENCE's
 **without touching a line of code**. If the specification defines nothing substitutable,
-record that substitution is not applicable in `MATERIALS_SUBSTITUTION.md`, compare the two
+record that substitution is not applicable in `materials-substitution`, compare the two
 sides on the same scenarios and inputs, and state that in the report.
 
 1. Inventory the IMPLEMENTATION's substitutable slots or data elements from the
    specification and the code: slot or key, format, size, location where consumed, and
    which subsystem consumes it.
 2. Extract the REFERENCE system's corresponding materials or data from the REFERENCE
-   sources with your own tooling, into `materials-original/`.
-3. Record every slot in `MATERIALS_SUBSTITUTION.md`: slot, source, format and size, transformation,
+   sources with your own tooling, into `original-materials`.
+3. Record every slot in `materials-substitution`: slot, source, format and size, transformation,
    validation, status (`SUBSTITUTED`, `NOT_APPLICABLE`, `MISSING`, `FORMAT_MISMATCH`).
 4. Generate **one resource pack** that carries those slots, in the format the specification
    defines, id by id, following the substitution document. Automated and repeatable, never
@@ -260,7 +271,7 @@ forbidden: finish this one, or close it as inconclusive, before starting the nex
 and below the line, in the section it opens:
 
 1. **Objective** — what this test is meant to establish, in one or two sentences.
-2. **Input sequence** — the scenario, as a file in `scenarios/` that you name here, and the
+2. **Input sequence** — the scenario, as a file in `scenarios` that you name here, and the
    inputs, requests, configuration or operations it supplies, with their order and timing.
 3. **Observation points** — the outputs or moments you will look at, **at most ten**. Choose
    them where the behavior you care about shows: a transition at start, middle and end, not
@@ -324,9 +335,9 @@ Classify each divergence and send it to the phase that can fix it:
 
 | Class | Meaning | Route |
 |---|---|---|
-| `SPEC_WRONG` | the specification states something that does not match the REFERENCE, or is silent where behavior matters | `NOTES_FOR_PHASE01.md` |
-| `IMPL_DEFECT` | the specification is clear and the IMPLEMENTATION diverges | also `NOTES_FOR_PHASE01.md`, phrased as the behavior that is required |
-| `HARNESS` | substitution, instrumentation, scenario or observation defect | fix locally and document in `MODIFICATIONS.md` |
+| `SPEC_WRONG` | the specification states something that does not match the REFERENCE, or is silent where behavior matters | `notes-for-phase01` |
+| `IMPL_DEFECT` | the specification is clear and the IMPLEMENTATION diverges | also `notes-for-phase01`, phrased as the behavior that is required |
+| `HARNESS` | substitution, instrumentation, scenario or observation defect | fix locally and document in `modifications-report` |
 | `TOLERATED` | known, bounded difference accepted with a reason | record in the report |
 
 **What this phase produces is analysis for the next phase 01.** Its natural
@@ -352,29 +363,29 @@ to describe the behaviour, not to lawyer it.
 
 ## 10. Internal state
 
-One file, `progress_log.md`, the append-only log `instructions_progress.md` describes. Beyond the events, its
+One file, `round-log`, the append-only log the `progress-protocol` describes. Beyond the events, its
 sections are yours to organise. Keep in it, as sections of your own:
 
 - the **divergence registry**: stable identifiers, class, state, and the measurement;
-- the **decision records**: every choice, with the reason, as `instructions_progress.md` requires.
+- the **decision records**: every choice, with the reason, as `progress-protocol` requires.
 
 The worklist is the tests you have decided to run: the next one is the next thing you do.
 
 ## 11. Reports and result
 
-- `VERIFICATION_REPORT.md` — round and date, inputs and versions, substitution status (or
+- `verification-report` — round and date, inputs and versions, substitution status (or
   not applicable), the list of tests with their objective and verdict, the divergence registry
   with class and state, tolerances, residual risk, decision. It is written from
-  `progress_log.md` at the end; it does not repeat it.
-- `MATERIALS_SUBSTITUTION.md` — the substitution manifest of §5, or a statement that substitution
+  `round-log` at the end; it does not repeat it.
+- `materials-substitution` — the substitution manifest of §5, or a statement that substitution
   is not applicable.
-- `MODIFICATIONS.md` — every change made to the verification trees.
-- `NOTES_FOR_PHASE01.md` — every routed finding, specification or IMPLEMENTATION, for
+- `modifications-report` — every change made to the verification trees.
+- `notes-for-phase01` — every routed finding, specification or IMPLEMENTATION, for
   the next revision, with the measurement that shows it: the numbers or exact observations,
   never an original data dump or media capture.
-- `progress_log.md` — the log, with a `REPORT` event naming each of the three reports above, and the
-  closing `SCOPE_END` event: `PROCEED` when the IMPLEMENTATION is verified, `REVISE` when
-  findings are routed for a new iteration.
+- `round-log` — the log, with the closing `RUN_END` event naming each of the three reports above:
+  `PROCEED` when the IMPLEMENTATION is verified, `REVISE` when findings are routed for a new
+  iteration; `INCOMPLETE` when the run stops without closing the round.
 
 ## 12. Anti-patterns
 
@@ -415,13 +426,13 @@ verify the files and the declared lines. If one fails, the round is not closeabl
 
 - [ ] For every phase check above, the **effective** event with that name is a `CHECK_OK` (a re-run
       supersedes an earlier one; see the multiplicity rule above).
-- [ ] Every identifier declared in `REFERENCE_MAP.md` is also in `SPEC_SUBSTITUTION.md`, and the
+- [ ] Every identifier declared in `reference-map` is also in `substitution-document`, and the
       reverse: when substitution applies the two sets are equal (`grep -oE '^[a-z][a-z0-9_.]*'`,
       `sort -u`, `comm -3`); when it does not, both state not applicable.
-- [ ] **The IMPLEMENTATION was not modified**: the hashes of every delivered IMPLEMENTATION file
-      (sources, build files, configuration, materials and data) are identical at the open and
-      close of the round and in the manifest, and `impl-verify/` is byte-identical to
-      `impl-clean/` except for the pack beside them.
+- [ ] **The IMPLEMENTATION was not modified**: the hashes of every file under
+      `delivered-implementation` are identical at the open and close of the round and in the
+      manifest, and `verification-copy` is byte-identical to `delivered-implementation`
+      except for the pack beside them.
 - [ ] **One pack served the round**: where substitution applies, the resource pack used by the
       last test is the one used by every test, or the log records that the earlier tests were
       re-run with it; where it does not, the report says so.
@@ -430,30 +441,30 @@ verify the files and the declared lines. If one fails, the round is not closeabl
       named, and each substituted entry passed its own validation; otherwise it states not
       applicable.
 - [ ] Every divergence in the report has a scenario, an observation point and a class.
-- [ ] Every `SPEC_WRONG` and `IMPL_DEFECT` divergence is in `NOTES_FOR_PHASE01.md`.
-- [ ] `MODIFICATIONS.md` lists every change to your own trees, harness included, and reports
+- [ ] Every `SPEC_WRONG` and `IMPL_DEFECT` divergence is in `notes-for-phase01`.
+- [ ] `modifications-report` lists every change to your own trees, harness included, and reports
       the hash comparison that proves the delivered IMPLEMENTATION untouched.
-- [ ] `persistent/` contains only what a later round needs, hashed in the manifest.
+- [ ] `persistent-store` contains only what a later round needs.
 - [ ] Every test has its `TEST_END` event, as many `TEST_END` as `TEST_BEGIN`, and each one either
       carries a verdict with its measurement or is marked `ABANDONED` with what happened.
-- [ ] `observations/` is empty and no exploration preview remains: every observation artifact of
+- [ ] `observations` is empty and no exploration preview remains: every observation artifact of
       every step was deleted after its analysis.
 - [ ] Every continued observation artifact, if any, is named by a finding; each path starts with
       `REFERENCE`, `IMPLEMENTATION-mod` or `IMPLEMENTATION`, and no comparison used an
       `IMPLEMENTATION` artifact where its materials differ by construction.
 - [ ] No note is addressed to phase 03: every finding goes to phase 01.
-- [ ] The log accounts for every output of the round, and its **effective** `SCOPE_END` carries an outcome this phase may write.
+- [ ] The log accounts for every output of the round, and its **effective** `RUN_END` carries `PROCEED` or `REVISE`.
 
 ## Critical files
 
 These files are the round: losing one of them loses work, and the phase cannot resume
 without them.
 
-- `VERIFICATION_REPORT.md`
-- `MATERIALS_SUBSTITUTION.md`
-- `MODIFICATIONS.md`
-- `NOTES_FOR_PHASE01.md`
-- `progress_log.md`
+- `verification-report`
+- `materials-substitution`
+- `modifications-report`
+- `notes-for-phase01`
+- `round-log`
 
 Write them **atomically**: one operation that either replaces the file or leaves the old
 one intact.
@@ -463,8 +474,8 @@ one intact.
   the content is complete and checked, replace the target with one `mv`:
 
   ```
-  ... build SPEC_CODE.md.tmp ...
-  mv SPEC_CODE.md.tmp SPEC_CODE.md
+  ... build <temporary file next to the target> ...
+  mv <temporary file> <target>
   ```
 
 - Never open a critical file for writing and then compute or paste its content step by
@@ -473,6 +484,6 @@ one intact.
 
 ## Closing
 
-The round ends with the `SCOPE_END` event: `PROCEED` when the IMPLEMENTATION is
-verified, `REVISE` when findings are routed for a new iteration. Tolerances,
-partially covered scenarios and open divergences stay in the report.
+The round ends with a closing `RUN_END` event: `PROCEED` when the IMPLEMENTATION is
+verified, `REVISE` when findings are routed for a new iteration; `INCOMPLETE` when the run stops
+without closing. Tolerances, partially covered scenarios and open divergences stay in the report.

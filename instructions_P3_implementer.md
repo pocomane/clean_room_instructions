@@ -1,4 +1,6 @@
-# Phase 03 — IMPLEMENTATION
+# Phase 03 — Implementer
+
+Files, paths and other objects are referred to by symbolic names: read `MANIFEST.md` immediately for the complete list and its meaning; never derive a path from a symbol, use the `Path` in its manifest row; do not edit `MANIFEST.md`.
 
 **Terms.** REFERENCE is the software system whose sources are the starting point;
 IMPLEMENTATION is the software system this phase produces. Qualifiers stay
@@ -9,7 +11,7 @@ lowercase: REFERENCE system, REFERENCE sources, IMPLEMENTATION code.
 You build a standalone IMPLEMENTATION that behaves as the specification says,
 with its own code and, where the specification requires them, entirely new
 non-code materials. You are an independent IMPLEMENTATION team: this specification
-and the IMPLEMENTATION object instruction are your only inputs, you have no other,
+and the `profile-document` are your only inputs, you have no other,
 and you do not need one.
 
 You build **behavior over documented formats**. The specification gives you the
@@ -24,9 +26,10 @@ not fill it from anywhere else: you report it back (§9) and wait for a new vers
 
 ### How you start, resume and track
 
-The log is the memory of this round: what is not written there does not exist. Before anything else,
-read `instructions_progress.md` — it is copied into this folder unchanged — and follow it. It
-fixes the file (`progress_log.md`, at the root of this round), the shape of an event line, how events
+The log is the memory of this round: what is not written there does not exist.
+
+Read the `progress-protocol` — copied into this folder unchanged — and follow it. It
+fixes the file (`round-log`, at the root of this round), the shape of an event line, how events
 are referred to, how a repair is appended, how often you must write, and the conditions that make a
 log trustworthy to a stranger. It says nothing about this project: the kinds below are ours.
 
@@ -37,10 +40,8 @@ log trustworthy to a stranger. It says nothing about this project: the kinds bel
 | `INFO` | whatever else is worth writing: a decision and its reason, a finding, a state | what happened |
 | `SCOPE_OPEN` | once, as the first event of the log | what this round is |
 | `RUN_START` | before a run does anything, reading the folder included | what this run will do |
-| `RUN_END` | when a run stops, finished or interrupted | what got done, and what remains |
+| `RUN_END` | last event of every run: when it stops, with `INCOMPLETE` if the round stays open, or the closing outcome if it closes the round | what got done and what remains, or the outcome and what it rests on |
 | `CHECK_OK` / `CHECK_FAIL` | one per closing check | the check's name, exactly as given below |
-| `REPORT` | when a report this phase declares is written | the file's name |
-| `SCOPE_END` | last: the outcome of the round | the outcome, and what it rests on |
 
 **Multiplicity.** Any kind may be written more than once, and that is normal: a correction makes a
 check be re-run, a test be repeated, a round be reopened. **The effective event of a kind is the last
@@ -48,11 +49,13 @@ one written**, and an event that supersedes an earlier one names it by kind and 
 deleted: earlier events stay, and whoever wants the current state reads the last one.
 
 **Closing, and in this order:** the phase checks and the mechanical checks, each recorded with its own
-event; then a `REPORT` event for each report; then `SCOPE_END`. The prose of a report is not copied
-into the log.
+event; then one closing `RUN_END` carrying the outcome and naming every report the phase declares.
+The prose of a report is not copied into the log. A run that does not close the round ends with
+`RUN_END` carrying `INCOMPLETE` and needs no closing check.
 
-This phase adds, beyond the kinds above: the outcomes `SCOPE_END` may carry (§12), two `REPORT`
-events — `README.md` and `IMPLEMENTATION_REPORT.md` — and the test events of §8:
+This phase adds, beyond the kinds above: the outcomes `RUN_END` may carry (§12) — `PROCEED`,
+`REVISE`, or `INCOMPLETE` for a run that does not close the round — the closing `RUN_END` naming
+`implementation-readme` and `implementation-report`, and the test events of §8:
 
 | kind | when | title says |
 |---|---|---|
@@ -64,48 +67,52 @@ events — `README.md` and `IMPLEMENTATION_REPORT.md` — and the test events of
 You work in exactly one folder: this one.
 
 - Do not read, list, write or `cd` outside it. No `..` paths, no absolute paths,
-  no other round folder, no other phase folder, no project root files. The single
-  exception is the scratch area named in the manifest, which you may write to and
-  never read as input.
+  no other round folder, no other phase folder, no project root files.
 - Everything you may use is listed in `MANIFEST.md`. If something you need is not
   there, record it and continue with what you have.
 - **The folder path is infrastructure, not information.** Never use it, or any part of it,
   as a name, an identifier, a hint or a suggestion for the content. Names come from the
   specification or they are yours; nothing else is a source of names.
-- This phase receives **only the specification, its object instruction and the read-only
-  test inputs in `testdata/`**: the files listed in `MANIFEST.md`, and nothing beyond them
-  belongs to the round. `reference/` is never present here; if anything else is present,
-  record it in the log, leave it unread, and ask for it to be removed.
-- `persistent/` holds **only one thing**: the generated source code of the
-  IMPLEMENTATION. That is the only thing a later round receives back. Modify it in
-  place.
-- Build files, tests, generators and the report sit at the round root. Build
-  output and caches are transient: regenerate them, never keep them.
-- If you need a backup or an older copy, keep it **outside this folder**, in the
-  scratch area named in the manifest, and delete it when the round closes.
-- Nothing else goes into `persistent/`: no data file, no generated table, no
-  cache, no note, no report, no compiled artifact. This phase is where a legal mistake costs the
-  most, so its store stays as small as possible. If an unexpected file appears, do not
-  use it: record the violation in the log.
-- `ERRATA_STATUS` is the one non-code file of this phase; keep it at the round
+- This phase receives **only the specification package (`spec-code`, `spec-materials`), the
+  `profile-document` and the read-only test inputs in `profile-files`**: the files listed in
+  `MANIFEST.md`, and nothing beyond them belongs to the round. REFERENCE material is never
+  present here; if anything else is present, record it in the log, leave it unread, and ask
+  for it to be removed.
+- `implementation-result` is the clean-room deliverable subtree of `persistent-store`:
+  place there everything the `profile-document` defines as the result to hand on, and
+  nothing else. It is what the next phase receives back as the delivered IMPLEMENTATION.
+  Modify it in place.
+- Other durable work that is not part of the deliverable may live in another subfolder of
+  `persistent-store` only when the `profile-document` asks for it to be kept; it is inherited
+  by later rounds of this phase and is never handed to another phase.
+- Build files, tests, generators and the report sit at the round root unless the
+  `profile-document` makes them part of the deliverable, in which case place them under
+  `implementation-result`. Tests are the object `implementation-tests`; when the
+  `profile-document` treats them as disposable development artifacts they stay at their
+  round path and are not kept in `persistent-store`.
+- Build output and caches are transient: regenerate them, never keep them. Keep no backups,
+  notes, reports, generated temp tables or compiled artifacts in `persistent-store`.
+- If you need an older copy while editing, keep it temporarily beside the target and delete
+  it before closing the round.
+- `errata-list` is the one non-code file of this phase; keep it at the round
   root, one identifier per line.
 
 ## 3. Inputs and intake
 
 You receive:
 
-- `SPEC_CODE.md`, `SPEC_MATERIALS.md` — read-only;
-- `instructions_implementation_code.md` — read-only; the object instruction describing the
-  expected IMPLEMENTATION object and its constraints;
-- `testdata/` — read-only test inputs and media (for example ROM images); never modified
-  and never part of `persistent/`;
-- `MANIFEST.md` — what this folder contains;
+- `spec-code`, `spec-materials` — read-only;
+- `profile-document` — read-only; the project document describing the
+  project and the required IMPLEMENTATION and its constraints;
+- `profile-files` — read-only test inputs and media (for example ROM images); never modified
+  and never part of the `persistent-store`;
+- `MANIFEST.md` — the lookup table of symbolic names, paths and descriptions;
 - your own outputs from earlier work on this round.
 
-Nothing else. If a file that is neither a specification, `instructions_implementation_code.md`,
-a file under `testdata/`, nor your own output is present (a clearance, a list of conditions, a
-note from the audit), do not use it as guidance: record the intake violation in the log, ask
-for it to be removed, and continue from the specification alone.
+Nothing else. If a file that is neither a specification document, the `profile-document`,
+an object under `profile-files`, nor your own output is present (a clearance, a list of
+conditions, a note from the audit), do not use it as guidance: record the intake violation
+in the log, ask for it to be removed, and continue from the specification alone.
 
 ## 4. Errata
 
@@ -113,7 +120,7 @@ The specification carries a revision-history section whose entries have stable
 identifiers (`E-0001`, …). Before planning, before coding, before touching any
 subsystem, verify the pending entries.
 
-`ERRATA_STATUS` in this folder holds **one identifier per line**, optionally followed by
+`errata-list` in this folder holds **one identifier per line**, optionally followed by
 one of two status words, and nothing else:
 
 ```
@@ -133,7 +140,7 @@ description of what was checked is exactly what must not travel.
 - add an identifier only when the erratum is actually satisfied, with a test where a
   test is possible;
 - if an erratum raises a question, leave its identifier out and write the question in
-  `NOTES_FOR_PHASE01.md`;
+  `notes-for-phase01`;
 - when a new version arrives, remove the identifiers whose sections are named by a
   new entry and re-verify them, so a "verified" line cannot cover a regression.
 
@@ -145,10 +152,11 @@ to require reproducing expression that is not yours to make, stop and report it.
 The IMPLEMENTATION is standalone software that behaves as the specification says and
 ships its own code and, where required, its own authored non-code materials. Its
 language, build system, source layout and filenames are your choice unless the
-specification constrains them. Deliver the generated source code under `persistent/`;
-build files, tests, generated materials at their needed locations, `README.md`, reports
-and the errata list sit outside it as the manifest and this document require. Build
-output and caches are transient: regenerate them, never keep them.
+specification or the `profile-document` constrains them. Deliver the clean-room result under
+`implementation-result`, exactly as the `profile-document` defines the deliverable; build
+files, tests, generated materials at their needed locations, `implementation-readme`,
+reports and the errata list sit outside it unless the `profile-document` makes them part of
+the deliverable. Build output and caches are transient: regenerate them, never keep them.
 
 The specification never names your files, and the IMPLEMENTATION never takes a name,
 identifier, layout or structure from the REFERENCE sources.
@@ -188,15 +196,15 @@ provide the loading behavior it specifies. The pack is optional and self-describ
 
 The loader is isolated in one component, runs at the lifecycle point the specification
 defines, replaces only the named items, and contains no core rule. Order, alignment,
-compression and the rest of the layout are your choice, as long as `SPEC_SUBSTITUTION.md`
+compression and the rest of the layout are your choice, as long as `substitution-document`
 documents it so a pack can be produced without reading your code. When the specification
-states that substitution is not applicable, `SPEC_SUBSTITUTION.md` says so and the
+states that substitution is not applicable, `substitution-document` says so and the
 IMPLEMENTATION needs no pack or loader.
 
 **The pack is not a deliverable.** You may build one to test your own work, and should
 when substitution applies, but it is not part of what this round hands over, it is never
 listed among the outputs, and it is never copied into another round. What you hand over
-is the **description** of its layout in `SPEC_SUBSTITUTION.md`.
+is the **description** of its layout in `substitution-document`.
 
 ### Testable entry points
 
@@ -390,7 +398,7 @@ than the text ("added a helpful default").
 
 **A deviation is a gap, not a limitation.** "Reduced", "simplified", "direct",
 "approximated" are not limitations: they are missing requirements, and they go in
-`NOTES_FOR_PHASE01.md`. Limitations are only the ones invisible to behavior: an optional
+`notes-for-phase01`. Limitations are only the ones invisible to behavior: an optional
 capability the specification marks optional, an environment feature outside observable
 behavior, or a test condition you recorded. A limitation that a user or observer could see
 is a round that does not close.
@@ -399,7 +407,7 @@ When you hit a gap:
 
 1. stop that part of the work; do not build around it with a placeholder that
    changes behavior;
-2. write `NOTES_FOR_PHASE01.md`: section and location, exactly what is missing or
+2. write `notes-for-phase01`: section and location, exactly what is missing or
    contradictory, what you cannot implement without it, why it blocks, and an
    acceptance criterion that would let you close it;
 3. mark the affected row of the coverage matrix `BLOCKED` with the note as the
@@ -415,7 +423,7 @@ Notes carry no content: no data, no media, no request to look at anything outsid
 folder.
 
 You receive no notes from any other phase: this phase's only inputs are the specification
-and `instructions_implementation_code.md`. If a behavior is missing from it, that is a gap
+and the `profile-document`. If a behavior is missing from it, that is a gap
 and it goes to phase 01 like any other (§9).
 
 ## 10. Testing
@@ -434,8 +442,7 @@ and it goes to phase 01 like any other (§9).
 
 ## 11. Internal state
 
-
-One file, `progress_log.md`, the append-only log `instructions_progress.md` describes. Beyond the events, its
+One file, `round-log`, the append-only log the `progress-protocol` describes. Beyond the events, its
 sections are yours to organise. Keep in it, as sections of your own:
 
 - the **spec coverage matrix**: one row per section or subsystem, with its state;
@@ -445,30 +452,34 @@ sections are yours to organise. Keep in it, as sections of your own:
 **The worklist is the coverage matrix**: the next thing you do is a row that is `PARTIAL` or
 `NOT_STARTED`, or the next IMPLEMENTATION test of §8.
 
-**A `SCOPE_END` event does not mean the round is over.** If the coverage matrix still has
-`PARTIAL` or `NOT_STARTED` rows, the previous closure was refused: keep working and emit
-`SCOPE_END` again when the round really ends.
+**A closing `RUN_END` event does not make unfinished work complete.** If the coverage matrix still
+has `PARTIAL` or `NOT_STARTED` rows, the previous closure was refused: keep working and emit a
+closing `RUN_END` again when the round really ends; a run that stops before that writes `RUN_END`
+with `INCOMPLETE`.
 
 ## 12. Deliverables
 
-- The generated source code under `persistent/` and the build files at the round root.
-  Artifact names, entry points and layout follow the specification or your recorded design.
-- `README.md` — how to build, configure, run and test, the entry points and adapters present,
+- The clean-room deliverable under `implementation-result` and the build files, tests and
+  supporting outputs at the round root that the `profile-document` does not make part of
+  the deliverable. Artifact names, entry points and layout follow the specification or your
+  recorded design.
+- `implementation-tests` — the automated tests you wrote and ran.
+- `implementation-readme` — how to build, configure, run and test, the entry points and adapters present,
   and what each is for.
-- `IMPLEMENTATION_REPORT.md` — attestation, specification version implemented,
+- `implementation-report` — attestation, specification version implemented,
   errata status, design of the core/environment/data boundaries, **a table with the status of
   each required entry point, adapter or deployment target** and what uses it, spec coverage
   matrix, material and data inventory with placeholders, assumptions, the IMPLEMENTATION test
   steps with their verdicts and iteration counts, and known limitations **only where they are
   invisible to behavior**; anything a user or observer could see is a note, not a limitation.
   This is where explanations belong: the code stays uncommented, the report explains.
-- `NOTES_FOR_PHASE01.md` — every routed finding, for the next revision,
+- `notes-for-phase01` — every routed finding, for the next revision,
   with the measurement that shows it: the numbers or exact observations, never an original
   data dump or media capture.
-- `progress_log.md` — the log, with a `REPORT` event naming `README.md` and one naming
-  `IMPLEMENTATION_REPORT.md` when they are written, and the closing `SCOPE_END` event:
-  `PROCEED` when the coverage matrix is fully `IMPLEMENTED`/`NOT_APPLICABLE`, `REVISE` when a row
-  is `BLOCKED` and a note asks phase 01 to act.
+- `round-log` — the log, with the closing `RUN_END` event naming `implementation-readme` and
+  `implementation-report` when the round closes: `PROCEED` when the coverage matrix is fully
+  `IMPLEMENTED`/`NOT_APPLICABLE`, `REVISE` when a row is `BLOCKED` and a note asks phase 01 to
+  act; `INCOMPLETE` when the run stops before closing the round.
 
 The spec coverage matrix is the honest map of the work, and it also tells you whether the
 round can end:
@@ -498,7 +509,7 @@ Status is `IMPLEMENTED`, `PARTIAL`, `BLOCKED`, `NOT_STARTED` or `NOT_APPLICABLE`
 - [ ] Where substitution is defined, the loader is optional, runs at the defined lifecycle
       point, leaves built-in values when absent or incomplete, and replaces only named
       items; a missing pack behaves exactly as one absent. Where none is defined,
-      `SPEC_SUBSTITUTION.md` states not applicable.
+      `substitution-document` states not applicable.
 - [ ] Every pending erratum verified and listed; owner and material constraints satisfied.
 - [ ] Deterministic or repeatable tests reproduce the specified results; memory, race and
       undefined-behavior checks are clean where available; the full end-to-end workflow
@@ -512,12 +523,12 @@ Status is `IMPLEMENTED`, `PARTIAL`, `BLOCKED`, `NOT_STARTED` or `NOT_APPLICABLE`
       brief, and records a review of each applicable output or material category.
 - [ ] Comments minimal, functional, and free of any mention of the
       specification, a phase, a note, the REFERENCE material, or expression.
-- [ ] `persistent/` contains only generated source code; the errata list is at the round
-      root; the manifest records where `persistent/` came from.
+- [ ] `persistent-store` contains only generated source code; the errata list is at the round
+      root; the manifest records where `persistent-store` came from.
 - [ ] No behavior was invented: every gap is either resolved by the text or
-      routed in `NOTES_FOR_PHASE01.md` and marked `BLOCKED`.
+      routed in `notes-for-phase01` and marked `BLOCKED`.
 - [ ] Every entry under known limitations is invisible to behavior, or also appears in
-      `NOTES_FOR_PHASE01.md`. A limitation a user or observer could see is a gap.
+      `notes-for-phase01`. A limitation a user or observer could see is a gap.
 - [ ] The IMPLEMENTATION tests ran: one `IMPL_TEST_BEGIN` and one `IMPL_TEST_END` per applicable
       step of §8, the expectation written before the run and the verdict in the closing event,
       and every applicable verdict is *as expected* — or the step is marked `ABANDONED` and
@@ -555,7 +566,7 @@ the files and the events you wrote. If one fails, the round is not closeable.
       filler or a generated pattern. Event: `CHECK_OK` with the title `MATERIAL-FROM-BRIEF`.
 - [ ] **Every functional inventory is accounted for**: each listed function, case or item is
       either present, reachable and exercised by a test, or is **blocked and named in
-      `NOTES_FOR_PHASE01.md`**; nothing outside the inventory was added. Event: `CHECK_OK` with the title `CONTENT-INVENTORY-COVERED`.
+      `notes-for-phase01`**; nothing outside the inventory was added. Event: `CHECK_OK` with the title `CONTENT-INVENTORY-COVERED`.
 - [ ] **Every limitation is invisible to behavior**, or it is in the notes instead of the
       report. Event: `CHECK_OK` with the title `LIMITS-INVISIBLE`.
 - [ ] **Nothing is invented in behavior**: every value, rule and transition you wrote is
@@ -570,23 +581,24 @@ the files and the events you wrote. If one fails, the round is not closeable.
 
 - [ ] For every phase check above, the **effective** event with that name is a `CHECK_OK` (a re-run
       supersedes an earlier one; see the multiplicity rule above).
-- [ ] `persistent/` contains only generated source code required by the IMPLEMENTATION, and
-      nothing else: no build output, cache, generated material, test artifact, report, note
-      or backup.
+- [ ] `implementation-result` contains the clean-room deliverable defined by the
+      `profile-document` and nothing else: no build output, cache, generated material, test
+      artifact, report, note or backup; `persistent-store` contains nothing outside it unless
+      the `profile-document` declares durable non-deliverable work.
 - [ ] Every required entry point, adapter or deployment target is present and used; the
       report states the status of each and what uses it, and no required target is a stub
       unless the specification allows it.
 - [ ] The delivered sources build reproducibly with the declared toolchain and the automated
       test path runs.
-- [ ] Where substitution is defined, `SPEC_SUBSTITUTION.md` exists, and every identifier it cites
-      is declared in `SPEC_MATERIALS.md`; the two sets are **equal** (`grep -oE '^[a-z][a-z0-9_.]*'`,
+- [ ] Where substitution is defined, `substitution-document` exists, and every identifier it cites
+      is declared in `spec-materials`; the two sets are **equal** (`grep -oE '^[a-z][a-z0-9_.]*'`,
       `sort -u`, `comm -3`). Where none is defined, it states not applicable.
-- [ ] `MANIFEST.md` states where `persistent/` came from: `clean rebuild`, or the round and
+- [ ] `MANIFEST.md` states where `persistent-store` came from: `clean rebuild`, or the round and
       version it was inherited from.
-- [ ] `ERRATA_STATUS` exists and every line matches `E-` plus four digits, optionally
+- [ ] `errata-list` exists and every line matches `E-` plus four digits, optionally
       followed by `verified` or `not-applicable` — nothing else.
 - [ ] No erratum is silently pending: every identifier in the current specification is
-      either in `ERRATA_STATUS` or cited in `NOTES_FOR_PHASE01.md` as blocked.
+      either in `errata-list` or cited in `notes-for-phase01` as blocked.
 - [ ] The coverage matrix uses only `IMPLEMENTED`, `PARTIAL`, `NOT_STARTED`, `BLOCKED`,
       `NOT_APPLICABLE`, and has no `PARTIAL` or `NOT_STARTED` row left.
 - [ ] Every `BLOCKED` row cites the passage of the specification that is missing, not an
@@ -601,10 +613,10 @@ the files and the events you wrote. If one fails, the round is not closeable.
 These files are the round: losing one of them loses work, and the phase cannot resume
 without them.
 
-- every generated source file under `persistent/`
-- `SPEC_SUBSTITUTION.md`
-- `ERRATA_STATUS`
-- `progress_log.md`
+- every file under `implementation-result`
+- `substitution-document`
+- `errata-list`
+- `round-log`
 
 Write them **atomically**: one operation that either replaces the file or leaves the old
 one intact.
@@ -614,8 +626,8 @@ one intact.
   the content is complete and checked, replace the file with one `mv`:
 
   ```
-  ... build SPEC_CODE.md.tmp ...
-  mv SPEC_CODE.md.tmp SPEC_CODE.md
+  ... build <temporary file next to the target> ...
+  mv <temporary file> <target>
   ```
 
 - Never open a critical file for writing and then compute or paste its content step by
@@ -624,7 +636,8 @@ one intact.
 
 ## Closing
 
-The round ends with the `SCOPE_END` event: `PROCEED` when every coverage row
+The round ends with a closing `RUN_END` event: `PROCEED` when every coverage row
 is `IMPLEMENTED` or `NOT_APPLICABLE`; `REVISE` when a row is `BLOCKED` and a note asks phase 01
-to act. `PARTIAL`, `NOT_STARTED`, `WAITING` are internal: they never appear in that line, and a
-round that still has them is not over.
+to act; `INCOMPLETE` when the run stops without closing. `PARTIAL`, `NOT_STARTED`, `WAITING` are
+internal coverage states: they never appear as the run status, and a round that still has them is
+not over.

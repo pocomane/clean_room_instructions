@@ -1,10 +1,11 @@
-# Clean-Room Process — Orchestrator Instructions
+# Clean-Room Process — Coordinator Instructions
 
 This repository runs a four-phase clean-room process that produces a legally
 redistributable IMPLEMENTATION of a software system from its REFERENCE
-sources. Phase 01 studies the REFERENCE sources and writes a specification;
-phase 02 audits it; phase 03 implements it; phase 04 compares the
-IMPLEMENTATION with the REFERENCE system. The process is written so that another
+sources. Phase 01, the analyst, studies the REFERENCE sources and writes a
+specification; phase 02, the auditor, audits it; phase 03, the implementer,
+implements it; phase 04, the verifier, compares the IMPLEMENTATION with the
+REFERENCE system. The process is written so that another
 project can adopt it as-is.
 
 ## Terms
@@ -19,29 +20,29 @@ IMPLEMENTATION build, the IMPLEMENTATION entry points.
 
 ## 1. Roles
 
-You are the **orchestrator**. You prepare and copy inputs, start phase agents,
+You are the **coordinator**. You prepare and copy inputs, start phase agents,
 keep `progress_log.md`, route results, and never interpret phase findings.
 
-- **Orchestrator** (this file): the only reader of `instructions_supervisor.md`, `progress_log.md`, the
+- **Coordinator** (this file): the only reader of `instructions_coordinator.md`, `progress_log.md`, the
   root `instructions_*.md` files and the reports a phase produces.
 - **Phase agents**: one per phase, run inside a round folder, governed only by
   the `instructions.md` copied into that folder.
 
-**The orchestrator edits only specific instruction files.** Of the root
-`instructions_*.md` files, the orchestrator may edit only
-`instructions_reference_code.md` and `instructions_implementation_code.md`, and
+**The coordinator edits only specific instruction files.** Of the root
+`instructions_*.md` files, the coordinator may edit only
+`instructions_profile_document.md` and `instructions_quarantine_document.md`, and
 edits them as the register where criteria, constraints, behaviours and
 decisions stated by the owner during the flow are recorded. The four `instructions_P*.md`
-files, `instructions_supervisor.md` and `instructions_progress.md` are portable
-process text: the orchestrator never edits them. If a request or a decision
+files, `instructions_coordinator.md` and `instructions_progress.md` are portable
+process text: the coordinator never edits them. If a request or a decision
 would require a change to one of them, that is an exceptional case, not a
-routine edit: the orchestrator flags it clearly to the owner, states what it
+routine edit: the coordinator flags it clearly to the owner, states what it
 proposes to change and why, and makes the change only after the owner's
 explicit confirmation. Without that confirmation the file stays untouched, and
-the open question is recorded in the root `progress_log.md` and in the object
-instructions' decisions register. New criteria, constraints and behaviours
-belong in the two `instructions_reference_code.md` and
-`instructions_implementation_code.md` files by default, so that the portable
+the open question is recorded in the root `progress_log.md` and in the project
+documents' decisions register. New criteria, constraints and behaviours
+belong in the two `instructions_profile_document.md` and
+`instructions_quarantine_document.md` files by default, so that the portable
 core stays generic and unchanged across projects.
 
 A phase agent reads **only** what is inside its own round folder. It never reads
@@ -52,29 +53,132 @@ its own `instructions.md` and in the files listed in its `MANIFEST.md`.
 ## 2. Layout
 
 ```
-instructions_supervisor.md                     this file: orchestrator instructions, and the kinds of this project
-progress_log.md               the orchestrator's own log: the inherited account, then the events
+instructions_coordinator.md                     this file: coordinator instructions, and the kinds of this project
+progress_log.md               the coordinator's own log: the inherited account, then the events
 instructions_progress.md  the progress log protocol: file, event shape, references, repairs
-instructions_P1_specification.md    phase instructions, source copy for round folders
-instructions_P2_separation.md
-instructions_P3_implementation.md
-instructions_P4_verification.md
-instructions_reference_code.md       owner-maintained object instruction for the REFERENCE; copied to P1, P2 and P4
-instructions_implementation_code.md  owner-maintained object instruction for the IMPLEMENTATION; copied to P1, P2, P3 and P4
-reference/                    REFERENCE sources, materials and build tooling (quarantine); copied into phases 01, 02 and 04, never into 03
-testdata/                     non-quarantine test inputs and media; copied into every phase
+instructions_P1_analyst.md    phase instructions, source copy for round folders
+instructions_P2_auditor.md
+instructions_P3_implementer.md
+instructions_P4_verifier.md
+instructions_profile_document.md               `profile-document`; copied to P1, P2, P3 and P4
+instructions_quarantine_document.md    `quarantine-document`; copied to P1, P2 and P4
+quarantine-files/             `quarantine-files`; REFERENCE sources, materials and build tooling (quarantine); copied into phases 01, 02 and 04, never into 03
+profile-files/                `profile-files`; non-quarantine project inputs and media; copied into every phase
 scratch/                      temporary per-round workspace, never propagated
 rounds/                       one flat folder per phase per round
-  R<NNN>-P1-specification/
-  R<NNN>-P2-separation/
-  R<NNN>-P3-implementation/
-  R<NNN>-P4-verification/
+  R<NNN>-P1-analyst/
+  R<NNN>-P2-auditor/
+  R<NNN>-P3-implementer/
+  R<NNN>-P4-verifier/
 ```
 
-The four `instructions_P*.md` files, `instructions_supervisor.md` and
+### 2.1 Symbolic names and `MANIFEST.md`
+
+Phase instructions name deposited objects only by **symbolic names**, never by paths. The
+only literal name they use is `MANIFEST.md`, the round manifest, which is the lookup table
+for the round. For every object in the round folder the manifest gives: symbolic name, path
+relative to the round root, kind, origin, a one-line description of what the object is, and
+its SHA-256 (for inputs). The description says what the object is, never how a phase must
+use it: the rules for using an object are in the phase instructions.
+
+The symbolic vocabulary is fixed here and nowhere else. A phase instruction that names a
+symbol refers to this table; the manifest of each round instantiates the symbols that phase
+uses with concrete paths. The path of a symbol may differ between rounds — the implementation
+README is at the round root in phase 03 and under `implementation-notes/` in phase 04 —
+while the symbol's meaning does not. If a symbol used by an instruction is absent from the round's
+manifest, the phase treats it as missing information and continues with what it has; there
+is no separate intake check.
+
+| symbol | type | path in the round | what it is |
+|---|---|---|---|
+| `phase-instructions` | document | `instructions.md` | the instructions of the current phase, as copied into this round |
+| `progress-protocol` | document | `instructions_progress.md` | the append-only progress-log protocol, copied unchanged |
+| `round-log` | document | `progress_log.md` | this round's progress log |
+| `profile-document` | document | `instructions_profile_document.md` | the document of the project and the required IMPLEMENTATION, without quarantine material |
+| `quarantine-document` | document | `instructions_quarantine_document.md` | the document of the REFERENCE side, the quarantine constraints and any verification exercises that depend on REFERENCE material |
+| `spec-code` | document | `SPEC_CODE.md` | the functional specification of the package |
+| `spec-materials` | document | `SPEC_MATERIALS.md` | the materials specification of the package |
+| `reference-map` | document | `REFERENCE_MAP.md` | the extraction and verification map, quarantine |
+| `substitution-document` | document | `SPEC_SUBSTITUTION.md` | the description of the substitutable resource/data pack |
+| `quarantine-files` | folder | `quarantine-files/` | the REFERENCE sources, materials and build tooling, read-only |
+| `profile-files` | folder | `profile-files/` | non-quarantine project inputs and media, read-only |
+| `persistent-store` | folder | `persistent/` | what a round hands to the next round of the same phase that needs it |
+| `implementation-result` | folder | `persistent/implementation/` | the clean-room deliverable subtree of the implementer's persistent store |
+| `notes-for-phase01` | document | `NOTES_FOR_PHASE01.md` | notes routed back to the specification phase |
+| `observations-notes` | document | `OBSERVATIONS.md` | non-blocking observations forwarded to the coordinator |
+| `separation-report` | document | `SEPARATION_REPORT.md` | the separation report |
+| `implementation-readme` | document | `README.md` (phase 03); `implementation-notes/README.md` (phase 04) | the IMPLEMENTATION's README |
+| `implementation-report` | document | `IMPLEMENTATION_REPORT.md` (phase 03); `implementation-notes/IMPLEMENTATION_REPORT.md` (phase 04) | the IMPLEMENTATION's report |
+| `implementation-log` | document | `progress_log.md` (phase 03); `implementation-notes/progress_log.md` (phase 04) | the IMPLEMENTATION's round log as handed to verification |
+| `implementation-tests` | folder | `tests/` (phase 03); `implementation-notes/tests/` (phase 04) | the IMPLEMENTATION's tests |
+| `errata-list` | document | `ERRATA_STATUS` | the identifier-only errata status list |
+| `tooling-record` | document | `persistent/TOOLING.md` | the verification tooling record inside the persistent store |
+| `delivered-implementation` | folder | `impl-clean/` | the delivered IMPLEMENTATION, never modified by verification |
+| `verification-copy` | folder | `impl-verify/` | the verification working copy that receives the resource pack |
+| `reference-build` | folder | `reference-build/` | the verification working build tree of the REFERENCE |
+| `original-materials` | folder | `materials-original/` | REFERENCE materials or data extracted for measurement, quarantine |
+| `scenarios` | folder | `scenarios/` | deterministic input scripts, requests or configurations for verification |
+| `harness` | folder | `harness/` | verification build, run, observation and comparison tools |
+| `observations` | folder | `observations/` | the current verification test's observation artifacts |
+| `verification-report` | document | `VERIFICATION_REPORT.md` | the verification report |
+| `materials-substitution` | document | `MATERIALS_SUBSTITUTION.md` | the substitution manifest or the not-applicable statement |
+| `modifications-report` | document | `MODIFICATIONS.md` | every change made to the verification trees |
+
+#### What each phase's manifest lists
+
+| phase | inputs | outputs and working objects |
+|---|---|---|
+| 01 | `phase-instructions`, `progress-protocol`, `profile-document`, `quarantine-document`, `quarantine-files`, `profile-files`, plus `persistent-store`, `notes-for-phase01` and `observations-notes` when present | `spec-code`, `spec-materials`, `reference-map`, `persistent-store`, `round-log` |
+| 02 | `phase-instructions`, `progress-protocol`, `profile-document`, `quarantine-document`, `spec-code`, `spec-materials`, `quarantine-files`, `profile-files` | `separation-report`, `notes-for-phase01` (written on `FAIL` or `TAINTED`), `round-log` |
+| 03 | `phase-instructions`, `progress-protocol`, `profile-document`, `spec-code`, `spec-materials`, `profile-files`, plus `persistent-store` when inherited | `implementation-result`, `implementation-tests`, `substitution-document`, `errata-list`, `implementation-readme`, `implementation-report`, `notes-for-phase01`, `persistent-store`, `round-log` |
+| 04 | `phase-instructions`, `progress-protocol`, `profile-document`, `quarantine-document`, `spec-code`, `spec-materials`, `reference-map`, `substitution-document`, `delivered-implementation`, `implementation-readme`, `implementation-report`, `implementation-log`, `implementation-tests`, `quarantine-files`, `profile-files`, plus `persistent-store` when inherited | `verification-report`, `materials-substitution`, `modifications-report`, `notes-for-phase01`, `persistent-store`, `tooling-record`, `verification-copy`, `reference-build`, `original-materials`, `scenarios`, `harness`, `observations`, `round-log` |
+
+#### Delivery from a producing round
+
+Objects cross a phase boundary only when the table above names them as inputs of the
+consuming phase and their origin is an output of the producing round. The coordinator copies
+them when creating the consuming round folder, records the origin and hash in its manifest,
+and never links folders or copies anything undeclared. In particular:
+
+- from phase 03 to phase 04, `delivered-implementation` is a copy of the phase-03
+  `implementation-result`, preserving its internal layout; it is the clean-room deliverable
+  the `profile-document` defines, and nothing outside it becomes the deliverable;
+- `implementation-readme`, `implementation-report`, `implementation-log` (from the phase-03
+  `round-log`) and `implementation-tests` are copied to the phase-04 paths mapped by its
+  manifest, as development notes for verification and never as part of `delivered-implementation`;
+- `substitution-document` passes by the same symbol; the specification package and
+  `reference-map` pass from phase 01 to their consumers by their symbols;
+- notes, scratch work, non-deliverable persistent subfolders and round outputs not listed as
+  consumer inputs never travel.
+
+#### Writing a compatible `MANIFEST.md`
+
+The coordinator writes the manifest when creating the round folder and records in it the
+outputs the phase actually left when closing. It is read-only to the phase. Its object table
+has these columns, in this order:
+
+| Symbol | Path | Kind | Origin | Description | SHA-256 |
+
+- `Symbol` — one of the names above, never repeated.
+- `Path` — relative to the round root; no leading `/`; a folder ends with `/`.
+- `Kind` — `input` for an object present at open and hashed, `output` for an output slot or
+  an object the phase creates, not hashed.
+- `Origin` — the root file, the source round and path, or "created in this round".
+- `Description` — one line saying what the object is; no phase rule, no finding, no content.
+- `SHA-256` — for an `input` file its hash; for an `input` folder its tree hash, computed as
+  `sha256` of the lines `"<sha256 of file>  <relative path>"` sorted by relative path in byte
+  order, each line ending with a newline; `—` for outputs and empty slots.
+
+Every symbol the phase instructions use has a row, including output slots. `MANIFEST.md`
+itself is not listed. The round folder hash is computed from the `input` rows only:
+`sha256` of the lines `"<sha256>  <Path>"` sorted by `Path` in byte order, each line ending
+with a newline. Outputs never enter the input hash.
+
+The four `instructions_P*.md` files, `instructions_coordinator.md` and
 `instructions_progress.md` are portable process text: they carry no project-specific
-detail, no owner choice and no in-flight decision. Only the two owner-maintained object
-instructions carry those.
+detail, no owner choice and no in-flight decision. Only the two project-documents carry
+those: the `profile-document` (`instructions_profile_document.md`) and the `quarantine-document`
+(`instructions_quarantine_document.md`).
 
 Material falls into two classes:
 
@@ -102,24 +206,24 @@ possible":
 - phase 04: extracted REFERENCE materials/data, golden observations, and any
   measurement that is expensive to rebuild.
 
-Two owner-maintained resource folders at the project root are copied into round folders as
-read-only inputs, with the names they have at the root: `testdata/` (non-quarantine test
-inputs and media) is copied into every phase's round; `reference/` (REFERENCE sources,
+Two resource folders at the project root are copied into round folders as
+read-only inputs, with the names they have at the root: `profile-files/` (non-quarantine project
+inputs and media) is copied into every phase's round; `quarantine-files/` (REFERENCE sources,
 materials and build tooling, quarantine) is copied into phases 01, 02 and 04 and never into
 phase 03. They are copied anew in each round from the root and recorded in `MANIFEST.md`
 with their snapshot hashes, like the other inputs; they are not carried forward through
-`persistent/`. The owner may name files inside them in the object instructions. Because
-phase 03 also reads `instructions_implementation_code.md`, that object instruction names
-only files under `testdata/`, never under `reference/`.
+`persistent/`. The owner names project resources in the project-documents by symbolic name. Because phase
+03 also reads the `profile-document`, that document may name only `profile-files`, never
+`quarantine-files`.
 
-**Phase 03 receives only the specification and its object instruction**: no analysis, no
+**Phase 03 receives only the specification and the `profile-document`**: no analysis, no
 link, no mount, no shared path, no note. Its code is written with the minimum of
 comments: none where the code speaks, one functional line where it does not, and
 never a mention of the specification, a phase, a note or the REFERENCE
 material.
 
 The only files allowed in a phase-03 folder are the specification, its
-instructions, the read-only `testdata/` input, `persistent/` with the generated code,
+instructions, the read-only `profile-files/` input, `persistent/` with the generated code,
 the identifier-only errata list, and its own outputs.
 
 Non-code materials and authored data are part of phase 03's deliverable when the
@@ -149,10 +253,10 @@ The round number is the specification version. A round label is
 
 | phase | folder | function |
 |---|---|---|
-| 01 | `rounds/R<NNN>-P1-specification/` | publishes specification v<N> |
-| 02 | `rounds/R<NNN>-P2-separation/` | audits v<N> |
-| 03 | `rounds/R<NNN>-P3-implementation/` | implements v<N> |
-| 04 | `rounds/R<NNN>-P4-verification/` | verifies the IMPLEMENTATION of v<N> |
+| 01 | `rounds/R<NNN>-P1-analyst/` | the analyst publishes specification v<N> |
+| 02 | `rounds/R<NNN>-P2-auditor/` | the auditor audits v<N> |
+| 03 | `rounds/R<NNN>-P3-implementer/` | the implementer implements v<N> |
+| 04 | `rounds/R<NNN>-P4-verifier/` | the verifier verifies the IMPLEMENTATION of v<N> |
 
 - The number changes only when a new specification version is published.
   Internal iterations of a phase stay in the same round.
@@ -172,17 +276,20 @@ Creating a round folder means copying:
    unchanged, recording both hashes: the copies are the ones the round keeps, and the root files
    may be edited afterwards without affecting it. The copy of the protocol is never edited: it is
    the shared document, and a project that needs something in it asks its owner;
-3. copy exactly the files that phase receives — for phase 01, both object instructions
-   (`instructions_reference_code.md` and `instructions_implementation_code.md`); for
-   phase 02, the two package documents and both object instructions; for phase 03, the
-   same two package documents and `instructions_implementation_code.md` only; for phase
-   04, the two package documents, the substitution document and both object instructions;
-   and the resource folders: `testdata/` in every phase, `reference/` in every phase
+3. copy exactly the input objects that phase receives, as §2.1 lists — for phase 01, both
+   project-documents (`profile-document` and `quarantine-document`); for phase 02, the
+   specification package and both project-documents; for phase 03, the specification package
+   and the `profile-document` only; for phase 04, the specification package, the
+   `substitution-document` and both project-documents;
+   and the resource folders: `profile-files/` in every phase, `quarantine-files/` in every phase
    except phase 03; a round's `progress_log.md` is never copied: it is that round's own
-   memory;
-4. write `MANIFEST.md`: every item, its origin, and **one** hash of the whole
-   input set, computed as `sha256` of the lines `"<sha256 of file>  <file name>"`
-   sorted by file name in byte order, each line ending with a newline;
+   memory. Objects produced by an earlier phase are copied from the producing round as the
+   delivery rules of §2.1 fix — in particular phase 04 receives the delivered implementation
+   from the phase-03 `implementation-result`;
+4. write `MANIFEST.md` as §2.1 fixes: one row per object with symbol, path, kind,
+   origin, description and hash — every symbol the phase instructions use, including output
+   slots — and **one** hash of the whole input set, computed from the `input` rows as §2.1
+   fixes;
 5. record folder and hash in the root `progress_log.md`.
 
 Folder rules:
@@ -195,9 +302,11 @@ Folder rules:
   the file itself.
 - **One hash per folder.** Previous versions live in previous folders; per-file
   hash trees are not built.
-- **The `SCOPE_END` event closes the folder.** A round is finished when its `progress_log.md`
-  holds an effective `SCOPE_END` event carrying the outcome. That event is what the orchestrator
-  routes on; there is no separate result file.
+- **A closing `RUN_END` event closes the folder.** A round is finished when its
+  `progress_log.md` holds an effective `RUN_END` event carrying a closing outcome
+  (`PROCEED`, `REVISE`, or for phase 02 `PASS`, `FAIL`, `TAINTED`). A `RUN_END` carrying
+  `INCOMPLETE` closes only the run: the round stays open. The closing event is what the
+  coordinator routes on; there is no separate result file.
 - **Closed means history.** A closed folder is never edited, reused or deleted.
 - **Instructions are copied anew every time.** A round folder always receives its
   `instructions.md` from the root `instructions_P*.md` at the moment it is created; nothing
@@ -213,12 +322,12 @@ Folder rules:
   that phase with the new copy instead. Relaying superseded findings — even with a
   note saying "treat them as you see fit" — is how an obsolete rule set keeps
   shaping the work.
-- **Open means interrupted.** No `SCOPE_END` event → relaunch the same phase in the
-  same folder; the log carries the state.
+- **Open means interrupted.** No `RUN_END` event, or an effective `RUN_END` carrying
+  `INCOMPLETE` → relaunch the same phase in the same folder; the log carries the state.
 - **An aborted round publishes nothing.** If a round must stop because the
-  instructions it was applying were superseded, it writes no `SCOPE_END` event and
-  publishes no version: its folder stays as history and the next round takes the
-  next number. The skipped version number is never reused. A new round of the same
+  instructions it was applying were superseded, it writes no closing `RUN_END` (at most
+  an `INCOMPLETE` run end) and publishes no version: its folder stays as history and the
+  next round takes the next number. The skipped version number is never reused. A new round of the same
   phase may start from the aborted round's unpublished work, because that work
   belongs to the phase.
 - **Attempts are counted inside the round, not in the folder name.** A phase may
@@ -254,18 +363,18 @@ Folder rules:
 
 Three channels, and each one carries only what it names:
 
-1. **Towards phase 03: the package and the IMPLEMENTATION object instruction, nothing else.**
+1. **Towards phase 03: the package and the `profile-document`, nothing else.**
    Two documents — `SPEC_CODE.md` and `SPEC_MATERIALS.md` — authored only by phase 01,
    audited only by phase 02, consumed only by phase 03. With them travels
-   `instructions_implementation_code.md`, the object instruction describing the expected
-   IMPLEMENTATION and its constraints. No clearance, no conditions, no findings, no advice.
-   Any other file in its folder is a process violation.
+   `instructions_profile_document.md`, the `profile-document` describing the project and the
+   expected IMPLEMENTATION and its constraints. No clearance, no conditions, no findings, no
+   advice. Any other file in its folder is a process violation.
 
-   Both object instructions are copied with the manifest to phases 01, 02 and 04; phase 03
-   receives only `instructions_implementation_code.md`. The REFERENCE object instruction
-   never travels to phase 03 and is not part of the package; when phase 02 receives it as a
-   read-only process input it uses it only to understand what the package describes, never
-   citing it in a finding or report.
+   Both project-documents are copied with the manifest to phases 01, 02 and 04; phase 03
+   receives only `instructions_profile_document.md`. The quarantine project document never travels to
+   phase 03 and is not part of the package; when phase 02 receives it as a read-only process
+   input it uses it only to understand what the package describes, never citing it in a
+   finding or report.
 
    **The REFERENCE map is quarantine.** `REFERENCE_MAP.md` is written by phase 01 from the
    REFERENCE sources, contains the locations and packing/transformation rules needed to extract
@@ -277,22 +386,22 @@ Three channels, and each one carries only what it names:
    resources or data are defined, it describes how a resource pack is laid out so that a pack
    can be built without reading the code; otherwise it states that substitution is not
    applicable. It holds no original content and travels with the IMPLEMENTATION.
-2. **Owner decisions and project details: the two object instructions.**
+2. **Owner decisions and project details: the project-documents.**
 
    The core phase instructions are portable: they describe the process and hold no
    project-specific detail, no owner choice and no in-flight decision. Everything of that
-   kind lives only in the two owner-maintained object instructions,
-   `instructions_reference_code.md` and `instructions_implementation_code.md`: what the
-   object is, how it is built, run and observed, the owner's choices, and the decisions
-   taken during the flow to adjust the process. The owner owns and verifies them; the
-   orchestrator records in them the criteria, constraints, behaviours and decisions the
-   owner states during the flow. Phases read the copy their manifest lists and never edit
-   it.
+   kind lives only in the two project-documents — the `profile-document`,
+   `instructions_profile_document.md`, and the `quarantine-document`, `instructions_quarantine_document.md`:
+   what the project and the object are, how it is built, run and observed, the owner's
+   choices, and the decisions taken during the flow to adjust the process. The owner owns
+   and verifies them; the coordinator records in them the criteria, constraints,
+   behaviours and decisions the owner states during the flow. Phases read the copy their
+   manifest lists and never edit it.
 
-   Both object instructions are copied to phases 01, 02 and 04; phase 03 receives only
-   `instructions_implementation_code.md`. A round receives only the object instructions its
-   manifest lists, and nothing else. A decision that a later one supersedes stays where it
-   is, with that note.
+   Both project-documents are copied to phases 01, 02 and 04; phase 03 receives only the
+   `profile-document`. A round receives only the objects its manifest lists, and nothing
+   else. A decision that a later one supersedes stays where it is, with
+   that note.
 
 3. **Backwards: notes about defects, all of them to phase 01.**
    `NOTES_FOR_PHASE01.md` is written by phase 02 (separation findings), phase 03
@@ -307,7 +416,7 @@ Three channels, and each one carries only what it names:
    specification text, through the gate.
 
    The notes are written for the next revision and nothing else. Only this file and
-   phase 01 know where they go: the orchestrator hands them to phase 01, which reads
+   phase 01 know where they go: the coordinator hands them to phase 01, which reads
    them and turns them into requirements. No other phase is told that notes exist.
 
    **Evidence may travel to phase 01, and only there.** Phase 01 works with the
@@ -318,23 +427,24 @@ Three channels, and each one carries only what it names:
    enters a deliverable: phase 01's job is to turn it into text.
 
 Specifications are authored only in phase 01 and are read-only inputs everywhere
-else. Owner constraints stated in the object instructions are relayed by phase 01
+else. Owner constraints stated in the project-documents are relayed by phase 01
 into the specification. Non-blocking observations stay in the separation report and
-go to the orchestrator, never to phase 03.
+go to the coordinator, never to phase 03.
 
 ---
 
 ## 6. The closing outcomes
 
-Every phase ends its round with a `SCOPE_END` event in its `progress_log.md`, stating exactly one
-outcome:
+Every run ends with one `RUN_END` event in the round's `progress_log.md`. When it closes the
+round it states exactly one closing outcome:
 
-| outcome | meaning | what happens next |
+| status or outcome | meaning | what happens next |
 |---|---|---|
 | **`PROCEED`** | the round's output is sound; the flow can move on | the next phase starts in a new round folder |
 | **`REVISE`** | something must be corrected before the flow can go on | a new iteration starts at phase 01, with the notes that say what to correct |
 | **`PASS`** / **`FAIL`** | phase 02 only: the same two things, in this phase's own words — `PASS` is the flow advancing, `FAIL` is the package going back with notes | as `PROCEED` and `REVISE` |
-| **`TAINTED`** | phase 02 only: the package must be revised **and** the code lineage is contaminated — the illicit content was already published, so IMPLEMENTATIONS built from it are exposed | **stricter than `REVISE`**: it implies a new iteration at phase 01 *and* the discarding of the inherited code; the orchestrator marks the affected rounds and **asks the owner** |
+| **`TAINTED`** | phase 02 only: the package must be revised **and** the code lineage is contaminated — the illicit content was already published, so IMPLEMENTATIONS built from it are exposed | **stricter than `REVISE`**: it implies a new iteration at phase 01 *and* the discarding of the inherited code; the coordinator marks the affected rounds and **asks the owner** |
+| **`INCOMPLETE`** | not an outcome: the run stopped without closing the round | nothing is claimed or routed; the same phase resumes in the same round folder, in the same attempt if the interruption was not a reopening |
 
 `TAINTED` is not a third kind of failure beside `REVISE`: it is `REVISE` with a second
 consequence. Everything a `REVISE` requires still applies — notes, a new specification
@@ -344,15 +454,15 @@ implemented afresh.
 
 A `REVISE` without notes is not a valid outcome: the phase must say what has to
 change, where, and how it will know it has changed. If it happens anyway, the
-orchestrator uses the consistency prompt of §8 — never a diagnostic one. Notes are always addressed to
+coordinator uses the consistency prompt of §8 — never a diagnostic one. Notes are always addressed to
 phase 01, even when they describe something phase 03 got wrong: phase 01 is the only
 route into the flow, and it is the phase that can state a requirement.
 
 A phase keeps richer states of its own — `PARTIAL`, `WAITING`,
-anything it needs to organise its work. Those are internal. The `SCOPE_END` event is the single
-thing that ends the round, and it is one of the outcomes above — `TAINTED` only for phase 02. A
-round that is reopened as a new attempt writes another `SCOPE_END`; the effective one is the last,
-and the new one names the one it supersedes by kind and timestamp.
+anything it needs to organise its work. Those are internal. A closing `RUN_END` with one of the
+outcomes above is the single thing that ends the round — `TAINTED` only for phase 02. A
+round that is reopened as a new attempt writes another `RUN_END`; the effective `RUN_END` is the
+last one written, and a new one names any earlier one it supersedes by kind and timestamp.
 
 - Phase 01 emits `PROCEED` when it has published a version.
 - Phase 02 emits `PROCEED` on `PASS`, `REVISE` on `FAIL` when the defect is new to
@@ -383,13 +493,11 @@ copied, never reused. Its first event is `SCOPE_OPEN`.
 | kind | written by | when |
 |---|---|---|
 | `INFO` | any phase | the generic kind of the protocol: whatever does not belong to a kind below |
-| `DECISION` | the orchestrator | a decision of routing or of process, with what it decides between |
+| `DECISION` | the coordinator | a decision of routing or of process, with what it decides between |
 | `SCOPE_OPEN` | any phase | once, as the first event of the round's log: what this round is |
-| `SCOPE_END` | any phase | last: the outcome of the round, one of `PROCEED`, `REVISE`; phase 02 may also write `PASS`, `FAIL`, `TAINTED` |
 | `RUN_START` | any phase | before a run does anything: what this run is going to do |
-| `RUN_END` | any phase | when a run stops, finished or not; the last run of a round may close with `SCOPE_END` instead |
+| `RUN_END` | any phase | last event of every run: `INCOMPLETE` when the run stops without closing the round, or the closing outcome when it closes it (`PROCEED`, `REVISE`; phase 02 may also write `PASS`, `FAIL`, `TAINTED`) |
 | `CHECK_OK` / `CHECK_FAIL` | any phase | one per closing check, its title beginning with the check's name |
-| `REPORT` | any phase | when a report the phase declares is written; the title names the file |
 | `IMPL_TEST_BEGIN` / `IMPL_TEST_END` | phase 03 | one IMPLEMENTATION/end-to-end test of §8, opened before it runs and closed after |
 | `TEST_BEGIN` / `TEST_END` | phase 04 | one differential test of §7, opened before it runs and closed after |
 
@@ -404,8 +512,8 @@ Its title is the decision, in the past tense and in one line. Its body carries, 
 - **what it was decided between**: the alternatives that were live, including the one not taken;
 - **why**: the reason that settled it, in terms of the process — what would go wrong with the
   alternative, not a preference;
-- **what it rules out**, so the next orchestrator does not reopen it by accident;
-- **who decided**: the owner, or the orchestrator under the rules in force;
+- **what it rules out**, so the next coordinator does not reopen it by accident;
+- **who decided**: the owner, or the coordinator under the rules in force;
 - **where it lands**: the document, round or manifest that now carries it, so the decision is
   traceable from its effect.
 
@@ -425,15 +533,17 @@ reader who wants the current state reads the last one.
 That is what makes the checks below answerable after a correction: `CHECK_OK` repeated for the same
 check name means the check was run again and passed again; the effective one is the latest.
 
-### What the orchestrator checks, mechanically
+### What the coordinator checks, mechanically
 
 Repeated verbatim after every run, on the round's `progress_log.md` and its folder:
 
-- the effective `SCOPE_END` exists and carries an outcome this phase may write;
+- every `RUN_START` has exactly one `RUN_END`; the effective `RUN_END` is the last one written;
+- the effective `RUN_END` carries a status this phase may write: a closing outcome, or
+  `INCOMPLETE` (which leaves the round open);
+- when the effective `RUN_END` carries a closing outcome, it names every report the phase
+  declares, and every named file exists;
 - for each check the phase declares, the effective `CHECK_OK`/`CHECK_FAIL` for that name is a
   `CHECK_OK`;
-- one `RUN_START` per `RUN_END`, or the last run closed with `SCOPE_END` and said so;
-- one `REPORT` event per report the phase declares, naming a file that exists;
 - every event line matches the shape of the protocol, and every kind is in the table above or in
   the phase's instructions;
 - every repair event names the event it compensates, and every `ABANDONED` event explains itself.
@@ -452,23 +562,28 @@ failure, because the specification must contain no known-false statement.
 
 ---
 
-## 8. Orchestrator duties
+## 8. Coordinator duties
 
 - Prepare inputs exactly; never add files a phase is not supposed to receive.
 - Record folder, hash and next action in the root `progress_log.md` before starting a phase.
-- After every run, check what was written: a `SCOPE_END` event in the round's `progress_log.md`
-  → the phase finished; absent → resume in the same folder.
+- After every run, check what was written: an effective `RUN_END` in the round's
+  `progress_log.md` carrying a closing outcome → the phase finished; absent or `INCOMPLETE`
+  → resume in the same folder.
+- When recording that run's state in the root `progress_log.md`, include the phase agent's
+  closing response **in the same `INFO` event** that records the new state, clearly marked as
+  the agent's response. Do not open a separate event for it, and do not copy original content
+  into it.
 - Route outcomes: `PASS` → next phase folder; `FAIL` → next specification round
   with the notes.
 - Never edit a phase output. If something is wrong, route it back through the
   proper channel.
-- Never edit an instruction file except `instructions_reference_code.md`
-  and `instructions_implementation_code.md`; any change to a portable core
+- Never edit an instruction file except `instructions_profile_document.md`
+  and `instructions_quarantine_document.md`; any change to a portable core
   file is the exceptional case of §1, flagged clearly to the owner and made only
   after explicit confirmation.
 - Never interpret findings: findings are evidence for the phase that owns them.
 - **A `TAINTED` result is registered and never forgotten.** When phase 02 reports
-  `TAINTED`, the orchestrator:
+  `TAINTED`, the coordinator:
   1. marks every round that consumed an affected version, and records them in a
      **taint register** in the round's `progress_log.md` — a section that stays until it is
      discharged;
@@ -493,18 +608,19 @@ failure, because the specification must contain no known-false statement.
     name, exactly as the instruction gives it; the mechanical section then verifies that the
     effective event for every declared name is a `CHECK_OK` (a re-run supersedes an earlier one).
   - The phase runs the phase checks first, then the mechanical ones.
-  - The orchestrator repeats **only the mechanical checks**, verbatim: file sets, hashes,
+  - The coordinator repeats **only the mechanical checks**, verbatim: file sets, hashes,
     builds, `grep`, `sort`, `comm`, the declared lines. It never judges, never interprets,
     and never makes a complex call. Checks that would require judgement stay with the phase
     and are attested by their line.
 - **Closing checks run on a claim of closure, not on every relaunch.** Each phase
   document ends with the checks that make its round closeable. Run them when the
-  phase writes its `SCOPE_END` event — its claim that the round is finished — and not while it
+  phase writes a closing `RUN_END` — its claim that the round is finished — and not while it
   is still working.
-  - No `SCOPE_END` event: the round is unfinished. Relaunch it in the same folder. Run no
-    checks and do not increment the attempt: nothing was claimed.
-  - `SCOPE_END` present and every check passes: accept, route the outcome.
-  - `SCOPE_END` present and a check fails: do not accept it. Relaunch as `T+1` with
+  - No `RUN_END`, or an effective `RUN_END` carrying `INCOMPLETE`: the round is unfinished.
+    Relaunch it in the same folder. Run no checks and do not increment the attempt: nothing
+    was claimed.
+  - A closing `RUN_END` present and every check passes: accept, route the outcome.
+  - A closing `RUN_END` present and a check fails: do not accept it. Relaunch as `T+1` with
     the same generic prompt, which never says which check failed.
   - The same check fails again in the next attempt: stop relaunching. The phase
     instructions are deficient, not the agent. Analyse why and **propose the
@@ -514,12 +630,12 @@ failure, because the specification must contain no known-false statement.
   step genuinely needs another phase to act first — a missing requirement, a decision,
   a version. Only the second case produces notes for another phase, and only that case
   makes the round return.
-- **Invalid outcomes are not check failures.** If a phase's `SCOPE_END` event rests on a
+- **Invalid outcomes are not check failures.** If a phase's closing `RUN_END` rests on a
   statement that cannot be true, the round is invalid: record it, move its outputs
   to `scratch/`, re-establish the inputs from the published version, and start
   `T+1`. Keep this separate from the closing-check path.
 - **Clarifications.** If a phase output contains a statement that cannot be true
-  as written, the orchestrator may ask **one** clarifying question. The question
+  as written, the coordinator may ask **one** clarifying question. The question
   quotes the statement and asks what it meant and whether it influenced a result;
   it adds no information, no hypothesis and no suggested answer.
   - The question and the answer are recorded in `progress_log.md`, never written into
@@ -547,7 +663,7 @@ failure, because the specification must contain no known-false statement.
   the phase claimed something it did not deliver. Relaunch it once with a prompt that
   states only the contradiction and the two allowed resolutions — for example:
 
-  > Your `SCOPE_END` event says `REVISE` and there is no notes file. Either write the notes
+  > Your `RUN_END` event says `REVISE` and there is no notes file. Either write the notes
   > for the next revision, or mark the result `PROCEED`.
 
   A consistency prompt never says what is missing, never diagnoses, never suggests
@@ -586,8 +702,8 @@ failure, because the specification must contain no known-false statement.
 
 ## 10. The root `progress_log.md`
 
-It is the durable state of the project, written for a fresh orchestrator who reads only `instructions_supervisor.md`
-and this file. It follows `instructions_progress.md`; being the orchestrator's log and not a
+It is the durable state of the project, written for a fresh coordinator who reads only `instructions_coordinator.md`
+and this file. It follows `instructions_progress.md`; being the coordinator's log and not a
 phase's, it uses three kinds: `SCOPE_OPEN` once, `DECISION` for a ruling and its reason, and
 `INFO` for the rest — state, observations, repairs.
 
@@ -597,7 +713,9 @@ newest one is the state, the older ones are the history of how it got there. The
 - current round and folder, with the folder hash;
 - status: in progress, closed, interrupted, reopened;
 - last completed step and the exact next action;
-- the rounds and their outcomes, as far as a fresh orchestrator needs them;
+- the rounds and their outcomes, as far as a fresh coordinator needs them;
+- the phase agent's closing response, when a run just returned, in the same event that
+  records the new state, marked as the agent's own words;
 - open decisions and who owns them.
 
 The file has two parts, and the boundary is visible: the **inherited account** first — everything
@@ -605,8 +723,9 @@ written before the tracking protocol changed, kept byte for byte as it was — a
 starting with `SCOPE_OPEN`. Nothing in the first part is edited, converted or annotated; the rename
 that made it part of this file is the only thing that happened to it.
 
-Do not duplicate phase findings here; point to the folder and its `progress_log.md`.
-Never store original content, captures, or hashes of original data.
+Do not duplicate phase findings here; point to the folder and its `progress_log.md`. The
+phase agent's closing response is process evidence, not a second home for findings: the
+findings stay in the round. Never store original content, captures, or hashes of original data.
 
 ---
 
@@ -621,7 +740,7 @@ Never store original content, captures, or hashes of original data.
 - Functional behavior, formats, interfaces, protocols and data schemas are reproduced;
   original code and non-code materials are replaced with new work.
 - REFERENCE material stays inside the round folder that holds it, in the copied
-  `reference/` folder or in `persistent/`.
+  `quarantine-files/` folder or in `persistent/`.
   It never crosses into another phase, and never into a note or a report.
 - When in doubt, fail closed: return to the earlier phase with a precise note.
 
@@ -631,31 +750,31 @@ Never store original content, captures, or hashes of original data.
 
 - `instructions_progress.md` — copied unchanged into every round; the shared protocol, owned
   outside this project
-- `instructions_P1_specification.md`
-- `instructions_P2_separation.md`
-- `instructions_P3_implementation.md`
-- `instructions_P4_verification.md`
+- `instructions_P1_analyst.md`
+- `instructions_P2_auditor.md`
+- `instructions_P3_implementer.md`
+- `instructions_P4_verifier.md`
 
-The two object instructions are also root inputs:
+The two project-documents are also root inputs:
 
-- `instructions_reference_code.md` — owner-maintained; copied to phases 01, 02 and 04; describes
-  the REFERENCE object, and carries the owner's choices and process decisions that concern it
-- `instructions_implementation_code.md` — owner-maintained; copied to phases 01, 02, 03 and 04;
-  describes the expected IMPLEMENTATION object, and carries the owner's choices and process
-  decisions that concern it
+- `instructions_quarantine_document.md` — the `quarantine-document`; copied to phases 01, 02
+  and 04; carries the REFERENCE side and quarantine information, and any
+  verification exercises declared outside the `profile-document`
+- `instructions_profile_document.md` — the `profile-document`; copied to phases 01, 02, 03 and 04; describes the project and the required IMPLEMENTATION, and carries the
+  owner's choices and process decisions
 
-These four phase files and the two object instructions are the sources the orchestrator copies
+These four phase files and the two project documents are the sources the coordinator copies
 from. They are never read as free text by a phase agent beyond the copy in its own folder. Each
 round folder contains a copy of the phase file as `instructions.md`, and that copy — together
-with the folder's manifest and the object instructions listed in it — is the whole of the phase
-agent's instructions and object description. Only
-`instructions_reference_code.md` and `instructions_implementation_code.md` are
-routinely edited during the flow: the owner verifies them, and the orchestrator
-records in them the criteria, constraints, behaviours and decisions the owner
-states during the flow. The owner may name project resources in them by the paths those
-folders have inside a round: `instructions_implementation_code.md` names only
-`testdata/` paths; `instructions_reference_code.md` may name both `testdata/` and
-`reference/` paths. The orchestrator edits no other instruction file. A change
+with the folder's manifest and the project-documents listed in it — is the whole of the phase
+agent's instructions and project description. Only
+`instructions_profile_document.md` and `instructions_quarantine_document.md` are routinely edited
+during the flow: the owner owns and verifies them, and the coordinator records in them the
+criteria, constraints, behaviours and decisions the owner states during the flow. The owner
+may name project resources in them by the paths those folders have inside a round:
+`instructions_profile_document.md` names only `profile-files`;
+`instructions_quarantine_document.md` may name both `profile-files` and `quarantine-files`. The
+coordinator edits no other instruction file. A change
 to a portable core file is exceptional: it is flagged clearly to the owner and
 executed only after the owner's explicit confirmation; otherwise the portable
 core files stay untouched across projects.
